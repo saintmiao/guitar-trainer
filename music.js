@@ -26,7 +26,39 @@ const Music = (() => {
     return DEGREE_LABELS[diff];
   }
 
-  return { NOTE_NAMES, NATURAL_NOTES, KEYS, STRING_OPEN_NOTE, noteIndex, pitchName, midiNote, frequency, degreeLabel };
+  function candidatePositions(filters) {
+    const pool = filters.pool === 'all' ? NOTE_NAMES : NATURAL_NOTES;
+    const out = [];
+    for (const s of filters.strings) {
+      for (let f = filters.fretMin; f <= filters.fretMax; f++) {
+        const note = pitchName(s, f);
+        if (pool.includes(note)) out.push({ string: s, fret: f, note });
+      }
+    }
+    return out;
+  }
+
+  function generateGuessNote(filters, rng = Math.random) {
+    const cands = candidatePositions(filters);
+    if (cands.length === 0) return null;
+    return cands[Math.floor(rng() * cands.length)];
+  }
+
+  function generateFindNote(filters, rng = Math.random) {
+    const cands = candidatePositions(filters);
+    if (cands.length === 0) return null;
+    const notes = [...new Set(cands.map(c => c.note))];
+    const note = notes[Math.floor(rng() * notes.length)];
+    const allPositions = cands.filter(c => c.note === note);
+    const stringsWithNote = [...new Set(allPositions.map(p => p.string))];
+    const count = 1 + Math.floor(rng() * stringsWithNote.length);
+    const shuffled = stringsWithNote.slice().sort(() => rng() - 0.5);
+    const targetStrings = shuffled.slice(0, count).sort((a, b) => b - a);
+    const targets = allPositions.filter(p => targetStrings.includes(p.string));
+    return { note, targetStrings, targets, allPositions };
+  }
+
+  return { NOTE_NAMES, NATURAL_NOTES, KEYS, STRING_OPEN_NOTE, noteIndex, pitchName, midiNote, frequency, degreeLabel, candidatePositions, generateGuessNote, generateFindNote };
 })();
 
 if (typeof module !== 'undefined' && module.exports) module.exports = Music;
