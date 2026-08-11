@@ -33,4 +33,31 @@ test('frequency', () => {
   assert.ok(Math.abs(Music.frequency(1, 0) - 329.63) < 0.01);
 });
 
+test('KEYS: 12 个大调', () => {
+  assert.strictEqual(Music.KEYS.length, 12);
+  assert.ok(Music.KEYS.includes('F#'));
+});
+
+test('degreeLabel: C 大调自然音', () => {
+  assert.strictEqual(Music.degreeLabel('C', 'C'), '1');
+  assert.strictEqual(Music.degreeLabel('D', 'C'), '2');
+  assert.strictEqual(Music.degreeLabel('E', 'C'), '3');
+  assert.strictEqual(Music.degreeLabel('F', 'C'), '4');
+  assert.strictEqual(Music.degreeLabel('G', 'C'), '5');
+  assert.strictEqual(Music.degreeLabel('A', 'C'), '6');
+  assert.strictEqual(Music.degreeLabel('B', 'C'), '7');
+});
+
+test('degreeLabel: 调外音用变化级', () => {
+  assert.strictEqual(Music.degreeLabel('F#', 'C'), '#4');
+  assert.strictEqual(Music.degreeLabel('C#', 'C'), '#1');
+});
+
+test('degreeLabel: 其他调', () => {
+  assert.strictEqual(Music.degreeLabel('G', 'G'), '1');
+  assert.strictEqual(Music.degreeLabel('C', 'G'), '4');
+  assert.strictEqual(Music.degreeLabel('A', 'D'), '5');
+  assert.strictEqual(Music.degreeLabel('F', 'F'), '1');
+});
+
 console.log(`\n${passed} tests passed`);
