@@ -196,10 +196,12 @@
   // ---------- 设置持久化 ----------
   const SETTINGS_KEY = 'guitar-trainer-settings';
   function saveSettings() {
-    localStorage.setItem(SETTINGS_KEY, JSON.stringify({
-      mode: state.mode, display: state.display, key: state.key,
-      fretCount: state.fretCount, filters: state.filters,
-    }));
+    try {
+      localStorage.setItem(SETTINGS_KEY, JSON.stringify({
+        mode: state.mode, display: state.display, key: state.key,
+        fretCount: state.fretCount, filters: state.filters,
+      }));
+    } catch (e) { /* 存储不可用时静默降级,本次设置不持久化 */ }
   }
   function loadSettings() {
     try {
@@ -212,6 +214,8 @@
       if (s.filters && Array.isArray(s.filters.strings) && s.filters.strings.length > 0) {
         state.filters = s.filters;
       }
+      state.filters.fretMin = Math.max(0, Math.min(state.filters.fretMin, state.fretCount));
+      state.filters.fretMax = Math.max(0, Math.min(state.filters.fretMax, state.fretCount));
     } catch (e) { /* 损坏的存档直接忽略,用默认值 */ }
   }
 
