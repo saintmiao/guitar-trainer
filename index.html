@@ -77,10 +77,18 @@
   #toast.show { opacity: 1; transform: translate(-50%, -50%) scale(1); }
   #toast.ok { background: var(--green); border-color: var(--green); }
   #toast.bad { background: var(--red); border-color: var(--red); }
+  #toast.hot { background: var(--yellow); border-color: var(--yellow); }
+  #stats { display: flex; gap: 10px; justify-content: center; padding: 12px 16px 0; font-size: 12px; }
+  #stats .pill { background: var(--card); border-radius: 999px; padding: 4px 12px; color: var(--muted); font-weight: 600; }
+  #stats .pill b { display: inline-block; color: var(--ink); }
+  #stats .pill.streak b { color: #d97706; }
+  #stats .pill b.pop { animation: pop .45s ease; }
+  @keyframes pop { 40% { transform: scale(1.4); } }
 </style>
 </head>
 <body>
   <div id="controls"></div>
+  <div id="stats"></div>
   <div id="question"></div>
   <div id="board-wrap"><div id="fretboard"></div></div>
   <div id="answers"></div>
@@ -95,6 +103,7 @@
     fretCount: 12,
     filters: { pool: 'natural', strings: [1, 2, 3, 4, 5, 6], fretMin: 0, fretMax: 12 },
     question: null,
+    stats: { total: 0, correct: 0, streak: 0, best: 0 },
   };
 
   // 模式注册表: id -> { name, start(), questionHTML(), label(s,f), cellClass(s,f), onCellClick(s,f), answerPad(container) }
@@ -105,7 +114,15 @@
 
   function cellLabel(s, f) {
     const note = Music.pitchName(s, f);
-    return state.display === 'note' ? note : Music.degreeLabel(note, state.key);
+    if (state.display === 'note') return note;
+    if (state.display === 'solfege') return SOLFEGE[note];
+    return Music.degreeLabel(note, state.key);
+  }
+
+  function noteLabel(note) {
+    if (state.display === 'note') return note;
+    if (state.display === 'solfege') return SOLFEGE[note];
+    return Music.degreeLabel(note, state.key);
   }
 
   function setMessage(text, cls) {
@@ -128,6 +145,49 @@
   const SOLFEGE = { 'C': 'Do', 'C#': 'Do#', 'D': 'Re', 'D#': 'Re#', 'E': 'Mi', 'F': 'Fa', 'F#': 'Fa#', 'G': 'Sol', 'G#': 'Sol#', 'A': 'La', 'A#': 'La#', 'B': 'Si' };
   function noteFullLabel(note) {
     return note + ' / ' + SOLFEGE[note] + ' / ' + Music.degreeLabel(note, state.key);
+  }
+
+  // ---------- 正确率统计 ----------
+  function recordResult(ok) {
+    const s = state.stats;
+    s.total++;
+    if (ok) { s.correct++; s.streak++; s.best = Math.max(s.best, s.streak); }
+    else s.streak = 0;
+    saveSettings();
+    renderStats(ok && s.streak >= 2);
+    return s.streak;
+  }
+
+  function streakPraise(streak) {
+    const table = [[20, '人肉调音器'], [15, '准得离谱'], [10, '指板之王'], [8, '越来越准'], [5, '太稳了'], [3, '状态来了']];
+    for (const [n, t] of table) if (streak >= n) return '连对' + streak + ',' + t + '!';
+    return streak >= 2 ? '连对' + streak : '';
+  }
+
+  function renderStats(pop) {
+    const el = document.getElementById('stats');
+    const s = state.stats;
+    el.innerHTML = '';
+    if (!s.total) return;
+    const pct = Math.round(s.correct / s.total * 100);
+    const items = [
+      ['正确率', pct + '%(' + s.correct + '/' + s.total + ')', ''],
+      ['连对', String(s.streak), 'streak'],
+      ['最佳', String(s.best), ''],
+    ];
+    for (const [label, val, cls] of items) {
+      const p = document.createElement('span');
+      p.className = 'pill' + (cls ? ' ' + cls : '');
+      p.appendChild(document.createTextNode(label + ' '));
+      const b = document.createElement('b');
+      b.textContent = val;
+      p.appendChild(b);
+      el.appendChild(p);
+    }
+    if (pop) {
+      const b = el.querySelector('.pill.streak b');
+      if (b) b.classList.add('pop');
+    }
   }
 
   function emptyFilterHTML() {
@@ -162,7 +222,7 @@
       tabs.appendChild(b);
     }
     c.appendChild(tabs);
-    c.appendChild(selectGroup('显示', [['note', '音名'], ['degree', '简谱']], state.display, v => { state.display = v; saveSettings(); render(); }));
+    c.appendChild(selectGroup('显示', [['note', '音名'], ['degree', '简谱'], ['solfege', '唱名']], state.display, v => { state.display = v; saveSettings(); render(); }));
     c.appendChild(selectGroup('调', Music.KEYS.map(k => [k, k + ' 大调']), state.key, v => { state.key = v; saveSettings(); render(); }));
     c.appendChild(selectGroup('品数', [[12, '12'], [15, '15'], [22, '22']], state.fretCount, v => {
       state.fretCount = Number(v);
@@ -240,6 +300,7 @@
 
   function render() {
     renderControls();
+    renderStats();
     const m = currentMode();
     document.getElementById('question').innerHTML = (m.questionHTML && m.questionHTML()) || '';
     renderFretboard();
@@ -254,7 +315,7 @@
     try {
       localStorage.setItem(SETTINGS_KEY, JSON.stringify({
         mode: state.mode, display: state.display, key: state.key,
-        fretCount: state.fretCount, filters: state.filters,
+        fretCount: state.fretCount, filters: state.filters, stats: state.stats,
       }));
     } catch (e) { /* 存储不可用时静默降级,本次设置不持久化 */ }
   }
@@ -263,7 +324,7 @@
       const s = JSON.parse(localStorage.getItem(SETTINGS_KEY));
       if (!s) return;
       if (modes[s.mode]) state.mode = s.mode;
-      if (['note', 'degree'].includes(s.display)) state.display = s.display;
+      if (['note', 'degree', 'solfege'].includes(s.display)) state.display = s.display;
       if (Music.KEYS.includes(s.key)) state.key = s.key;
       if ([12, 15, 22].includes(s.fretCount)) state.fretCount = s.fretCount;
       if (s.filters && Array.isArray(s.filters.strings) && s.filters.strings.length > 0) {
@@ -273,6 +334,11 @@
       if (!Number.isFinite(state.filters.fretMax)) state.filters.fretMax = state.fretCount;
       state.filters.fretMin = Math.max(0, Math.min(state.filters.fretMin, state.fretCount));
       state.filters.fretMax = Math.max(0, Math.min(state.filters.fretMax, state.fretCount));
+      if (s.stats) {
+        for (const k of ['total', 'correct', 'streak', 'best']) {
+          if (Number.isFinite(s.stats[k]) && s.stats[k] >= 0) state.stats[k] = s.stats[k];
+        }
+      }
     } catch (e) { /* 损坏的存档直接忽略,用默认值 */ }
   }
 
@@ -318,6 +384,7 @@
       state.question = Music.generateGuessNote(state.filters);
       this.generation = (this.generation || 0) + 1; // AMENDMENT: 世代令牌,防止过期 setTimeout 跳题
       this.locked = false;
+      this.firstTry = true;
       setMessage('', '');
       if (state.question) playNote(state.question.string, state.question.fret);
     },
@@ -341,7 +408,7 @@
       for (const n of notes) {
         const b = document.createElement('button');
         b.className = 'ans-btn';
-        b.textContent = n;
+        b.textContent = noteLabel(n);
         b.disabled = !!this.locked;
         b.onclick = () => { this.answer(n); render(); };
         container.appendChild(b);
@@ -352,13 +419,16 @@
       if (!q || this.locked) return;
       if (n === q.note) {
         this.locked = true;
-        setMessage('✓ 正确,是 ' + q.note, 'ok');
-        showToast('✓ 正确,是 ' + noteFullLabel(q.note), 'ok');
+        const streak = recordResult(this.firstTry);
+        const praise = this.firstTry ? streakPraise(streak) : '';
+        setMessage('✓ 正确,是 ' + noteFullLabel(q.note), 'ok');
+        showToast('✓ 正确,是 ' + noteFullLabel(q.note) + (praise ? ' · ' + praise : ''), this.firstTry && streak >= 5 ? 'hot' : 'ok');
         playNote(q.string, q.fret);
         const g = this.generation; // AMENDMENT
         setTimeout(() => { if (this.generation === g && state.mode === 'guess') { this.start(); render(); } }, 2500);
       } else {
-        setMessage('✗ 不对,正确答案是 ' + q.note, 'bad');
+        this.firstTry = false;
+        setMessage('✗ 不对,正确答案是 ' + noteFullLabel(q.note), 'bad');
         showToast('✗ 不对,是 ' + noteFullLabel(q.note), 'bad');
       }
     },
@@ -371,6 +441,7 @@
       state.question = Music.generateFindNote(state.filters);
       this.found = [];
       this.done = false;
+      this.clean = true;
       this.lastWrong = null;
       setMessage('', '');
       if (state.question) playNote(state.question.targets[0].string, state.question.targets[0].fret);
@@ -384,7 +455,7 @@
     },
     questionLabel() {
       const q = state.question;
-      return state.display === 'note' ? q.note : Music.degreeLabel(q.note, state.key);
+      return noteLabel(q.note);
     },
     isFound(s, f) {
       return this.found.some(p => p.string === s && p.fret === f);
@@ -413,11 +484,14 @@
         playNote(s, f);
         if (this.found.length === q.targets.length) {
           this.done = true;
-          setMessage(`✓ 全部找齐!${this.questionLabel()} 在当前范围内共 ${q.allPositions.length} 处 · 记牢后点下方「下一题」`, 'ok');
+          const streak = recordResult(this.clean);
+          const praise = this.clean ? streakPraise(streak) : '';
+          setMessage(`✓ 全部找齐!${this.questionLabel()} 在当前范围内共 ${q.allPositions.length} 处 · 记牢后点下方「下一题」` + (praise ? ' · ' + praise : ''), 'ok');
         } else {
           setMessage(`✓ 对了,还有 ${q.targets.length - this.found.length} 处`, 'ok');
         }
       } else if (!isTarget) {
+        this.clean = false;
         if (Music.pitchName(s, f) === q.note) {
           setMessage('✗ 是 ' + this.questionLabel() + ',但不在本题目标弦上', 'bad');
         } else {
