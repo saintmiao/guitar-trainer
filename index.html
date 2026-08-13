@@ -273,8 +273,68 @@
     },
   };
 
+  // ---------- 模式: 找位置 ----------
+  modes.find = {
+    name: '找位置',
+    start() {
+      state.question = Music.generateFindNote(state.filters);
+      this.found = [];
+      this.done = false;
+      this.lastWrong = null;
+      this.generation = (this.generation || 0) + 1;
+      setMessage('', '');
+      if (state.question) playNote(state.question.targets[0].string, state.question.targets[0].fret);
+    },
+    questionHTML() {
+      const q = state.question;
+      if (!q) return emptyFilterHTML();
+      const strs = q.targetStrings.map(s => s + '弦').join('、');
+      const label = state.display === 'note' ? q.note : Music.degreeLabel(q.note, state.key);
+      return `找出 ${strs} 上的 ${label}<div class="hint">共 ${q.targets.length} 处 · 点齐后展示该音在范围内的全部位置</div>`;
+    },
+    isFound(s, f) {
+      return this.found.some(p => p.string === s && p.fret === f);
+    },
+    label(s, f) {
+      const q = state.question;
+      if (!q) return '';
+      if (this.isFound(s, f)) return cellLabel(s, f);
+      if (this.done && q.allPositions.some(p => p.string === s && p.fret === f)) return cellLabel(s, f);
+      return '';
+    },
+    cellClass(s, f) {
+      const q = state.question;
+      if (!q) return '';
+      if (this.isFound(s, f)) return 'correct';
+      if (this.done && q.allPositions.some(p => p.string === s && p.fret === f)) return 'reveal';
+      if (this.lastWrong && this.lastWrong.string === s && this.lastWrong.fret === f) return 'wrong';
+      return '';
+    },
+    onCellClick(s, f) {
+      const q = state.question;
+      if (!q || this.done) return;
+      const isTarget = q.targets.some(p => p.string === s && p.fret === f);
+      if (isTarget && !this.isFound(s, f)) {
+        this.found.push({ string: s, fret: f });
+        playNote(s, f);
+        if (this.found.length === q.targets.length) {
+          this.done = true;
+          setMessage(`✓ 全部找齐!${q.note} 在当前范围内共 ${q.allPositions.length} 处`, 'ok');
+          const g = this.generation;
+          setTimeout(() => { if (this.generation === g && state.mode === 'find') { this.start(); render(); } }, 2200);
+        } else {
+          setMessage(`✓ 对了,还有 ${q.targets.length - this.found.length} 处`, 'ok');
+        }
+      } else if (!isTarget) {
+        setMessage('✗ 这不是 ' + q.note, 'bad');
+        this.lastWrong = { string: s, fret: f };
+        setTimeout(() => { this.lastWrong = null; render(); }, 500);
+      }
+    },
+  };
+
   // ---------- 启动 ----------
-  modes.reference.start();
+  currentMode().start();
   render();
   </script>
 </body>
