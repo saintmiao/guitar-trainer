@@ -103,20 +103,20 @@
       const b = document.createElement('button');
       b.className = 'tab' + (state.mode === id ? ' active' : '');
       b.textContent = m.name;
-      b.onclick = () => { state.mode = id; modes[id].start(); render(); };
+      b.onclick = () => { state.mode = id; saveSettings(); modes[id].start(); render(); };
       tabs.appendChild(b);
     }
     c.appendChild(tabs);
-    c.appendChild(selectGroup('显示', [['note', '音名'], ['degree', '简谱']], state.display, v => { state.display = v; render(); }));
-    c.appendChild(selectGroup('调', Music.KEYS.map(k => [k, k + ' 大调']), state.key, v => { state.key = v; render(); }));
+    c.appendChild(selectGroup('显示', [['note', '音名'], ['degree', '简谱']], state.display, v => { state.display = v; saveSettings(); render(); }));
+    c.appendChild(selectGroup('调', Music.KEYS.map(k => [k, k + ' 大调']), state.key, v => { state.key = v; saveSettings(); render(); }));
     c.appendChild(selectGroup('品数', [[12, '12'], [15, '15'], [22, '22']], state.fretCount, v => {
       state.fretCount = Number(v);
       state.filters.fretMin = Math.min(state.filters.fretMin, state.fretCount);
       state.filters.fretMax = Math.min(state.filters.fretMax, state.fretCount);
-      currentMode().start(); render();
+      saveSettings(); currentMode().start(); render();
     }));
     c.appendChild(selectGroup('音池', [['natural', '自然音'], ['all', '十二音']], state.filters.pool, v => {
-      state.filters.pool = v; currentMode().start(); render();
+      state.filters.pool = v; saveSettings(); currentMode().start(); render();
     }));
     const sg = document.createElement('div'); sg.className = 'group';
     const slab = document.createElement('label'); slab.textContent = '弦';
@@ -129,7 +129,7 @@
         if (cb.checked) state.filters.strings.push(s);
         else if (state.filters.strings.length > 1) state.filters.strings = state.filters.strings.filter(x => x !== s);
         else { cb.checked = true; return; } // 至少保留 1 根
-        currentMode().start(); render();
+        saveSettings(); currentMode().start(); render();
       };
       lab.appendChild(cb);
       lab.appendChild(document.createTextNode(s + '弦'));
@@ -148,7 +148,7 @@
       let b = Math.max(0, Math.min(state.fretCount, Number(maxI.value) || 0));
       state.filters.fretMin = Math.min(a, b);
       state.filters.fretMax = Math.max(a, b);
-      currentMode().start(); render();
+      saveSettings(); currentMode().start(); render();
     };
     fg.appendChild(minI);
     fg.appendChild(document.createTextNode('–'));
@@ -191,6 +191,28 @@
     const ans = document.getElementById('answers');
     ans.innerHTML = '';
     if (m.answerPad) m.answerPad(ans);
+  }
+
+  // ---------- 设置持久化 ----------
+  const SETTINGS_KEY = 'guitar-trainer-settings';
+  function saveSettings() {
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify({
+      mode: state.mode, display: state.display, key: state.key,
+      fretCount: state.fretCount, filters: state.filters,
+    }));
+  }
+  function loadSettings() {
+    try {
+      const s = JSON.parse(localStorage.getItem(SETTINGS_KEY));
+      if (!s) return;
+      if (modes[s.mode]) state.mode = s.mode;
+      if (['note', 'degree'].includes(s.display)) state.display = s.display;
+      if (Music.KEYS.includes(s.key)) state.key = s.key;
+      if ([12, 15, 22].includes(s.fretCount)) state.fretCount = s.fretCount;
+      if (s.filters && Array.isArray(s.filters.strings) && s.filters.strings.length > 0) {
+        state.filters = s.filters;
+      }
+    } catch (e) { /* 损坏的存档直接忽略,用默认值 */ }
   }
 
   // ---------- 音频 ----------
@@ -338,6 +360,7 @@
   };
 
   // ---------- 启动 ----------
+  loadSettings();
   currentMode().start();
   render();
   </script>
