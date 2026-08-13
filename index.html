@@ -54,6 +54,8 @@
   .fb-cell.correct { background: var(--green); }
   .fb-cell.wrong { background: var(--red); }
   .fb-cell.reveal { outline: 2.5px dashed var(--gold); outline-offset: -2.5px; }
+  .fb-cell { transition: transform .08s ease, background .08s ease; }
+  .fb-cell:active { transform: scale(.9); background: #D8CFC2; }
   .fb-fretnums { display: flex; margin-left: 32px; }
   .fb-fretnums span { width: 60px; text-align: center; font-size: 13px; font-weight: 600; color: #6b655d; flex: none; }
   #answers { display: flex; gap: 10px; justify-content: center; padding: 20px 12px 10px; flex-wrap: wrap; }
@@ -219,7 +221,7 @@
     c.appendChild(tabs);
     c.appendChild(selectGroup('显示', [['note', '音名'], ['degree', '简谱'], ['solfege', '唱名']], state.display, v => { state.display = v; saveSettings(); render(); }));
     c.appendChild(selectGroup('调', Music.KEYS.map(k => [k, k + ' 大调']), state.key, v => { state.key = v; saveSettings(); render(); }));
-    c.appendChild(selectGroup('品数', [[12, '12'], [15, '15'], [22, '22']], state.fretCount, v => {
+    c.appendChild(selectGroup('品数', [[12, '12'], [15, '15'], [24, '24']], state.fretCount, v => {
       state.fretCount = Number(v);
       state.filters.fretMin = Math.min(state.filters.fretMin, state.fretCount);
       state.filters.fretMax = Math.min(state.filters.fretMax, state.fretCount);
@@ -322,7 +324,7 @@
       if (modes[s.mode]) state.mode = s.mode;
       if (['note', 'degree', 'solfege'].includes(s.display)) state.display = s.display;
       if (Music.KEYS.includes(s.key)) state.key = s.key;
-      if ([12, 15, 22].includes(s.fretCount)) state.fretCount = s.fretCount;
+      if ([12, 15, 24].includes(s.fretCount)) state.fretCount = s.fretCount;
       if (s.filters && Array.isArray(s.filters.strings) && s.filters.strings.length > 0) {
         state.filters = s.filters;
       }
