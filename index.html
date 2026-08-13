@@ -193,16 +193,36 @@
     if (m.answerPad) m.answerPad(ans);
   }
 
+  // ---------- 音频 ----------
+  let audioCtx = null;
+  function ensureAudio() {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+  }
+  function playNote(s, f) {
+    ensureAudio();
+    const t = audioCtx.currentTime;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.value = Music.frequency(s, f);
+    gain.gain.setValueAtTime(0.25, t);
+    gain.gain.exponentialRampToValueAtTime(0.001, t + 1.2);
+    osc.connect(gain).connect(audioCtx.destination);
+    osc.start(t);
+    osc.stop(t + 1.2);
+  }
+
   // ---------- 模式: 对照表 ----------
   modes.reference = {
     name: '对照表',
     start() { setMessage('', ''); },
     questionHTML() {
-      return '<span class="hint">自由探索 · 全指板音名一览(发音功能在下一任务接入)</span>';
+      return '<span class="hint">点击任意格子听音 · 全指板音名一览</span>';
     },
     label(s, f) { return cellLabel(s, f); },
     cellClass() { return ''; },
-    onCellClick() {},
+    onCellClick(s, f) { playNote(s, f); },
   };
 
   // ---------- 启动 ----------
