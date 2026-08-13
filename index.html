@@ -266,7 +266,7 @@
         setMessage('✓ 正确,是 ' + q.note, 'ok');
         playNote(q.string, q.fret);
         const g = this.generation; // AMENDMENT
-        setTimeout(() => { if (this.generation === g) { this.start(); render(); } }, 900);
+        setTimeout(() => { if (this.generation === g && state.mode === 'guess') { this.start(); render(); } }, 900);
       } else {
         setMessage('✗ 不对,正确答案是 ' + q.note, 'bad');
       }
