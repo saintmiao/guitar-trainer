@@ -122,7 +122,12 @@
     void el.offsetWidth; // 触发重排,让连续作答时动画重新播放
     el.classList.add('show');
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => el.classList.remove('show'), 1400);
+    toastTimer = setTimeout(() => el.classList.remove('show'), 2400);
+  }
+
+  const SOLFEGE = { 'C': 'Do', 'C#': 'Do#', 'D': 'Re', 'D#': 'Re#', 'E': 'Mi', 'F': 'Fa', 'F#': 'Fa#', 'G': 'Sol', 'G#': 'Sol#', 'A': 'La', 'A#': 'La#', 'B': 'Si' };
+  function noteFullLabel(note) {
+    return note + ' / ' + SOLFEGE[note] + ' / ' + Music.degreeLabel(note, state.key);
   }
 
   function emptyFilterHTML() {
@@ -348,13 +353,13 @@
       if (n === q.note) {
         this.locked = true;
         setMessage('✓ 正确,是 ' + q.note, 'ok');
-        showToast('✓ 正确,是 ' + q.note, 'ok');
+        showToast('✓ 正确,是 ' + noteFullLabel(q.note), 'ok');
         playNote(q.string, q.fret);
         const g = this.generation; // AMENDMENT
         setTimeout(() => { if (this.generation === g && state.mode === 'guess') { this.start(); render(); } }, 900);
       } else {
         setMessage('✗ 不对,正确答案是 ' + q.note, 'bad');
-        showToast('✗ 不对,是 ' + q.note, 'bad');
+        showToast('✗ 不对,是 ' + noteFullLabel(q.note), 'bad');
       }
     },
   };
