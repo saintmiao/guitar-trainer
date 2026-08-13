@@ -225,6 +225,54 @@
     onCellClick(s, f) { playNote(s, f); },
   };
 
+  // ---------- 模式: 猜音 ----------
+  modes.guess = {
+    name: '猜音',
+    start() {
+      state.question = Music.generateGuessNote(state.filters);
+      this.generation = (this.generation || 0) + 1; // AMENDMENT: 世代令牌,防止过期 setTimeout 跳题
+      setMessage('', '');
+      if (state.question) playNote(state.question.string, state.question.fret);
+    },
+    questionHTML() {
+      if (!state.question) return emptyFilterHTML();
+      return '这个音是?<div class="hint">点击高亮格可重听</div>';
+    },
+    label() { return ''; },
+    cellClass(s, f) {
+      const q = state.question;
+      if (q && s === q.string && f === q.fret) return 'hl';
+      return '';
+    },
+    onCellClick(s, f) {
+      const q = state.question;
+      if (q && s === q.string && f === q.fret) playNote(s, f);
+    },
+    answerPad(container) {
+      if (!state.question) return;
+      const notes = state.filters.pool === 'all' ? Music.NOTE_NAMES : Music.NATURAL_NOTES;
+      for (const n of notes) {
+        const b = document.createElement('button');
+        b.className = 'ans-btn';
+        b.textContent = n;
+        b.onclick = () => { this.answer(n); render(); };
+        container.appendChild(b);
+      }
+    },
+    answer(n) {
+      const q = state.question;
+      if (!q) return;
+      if (n === q.note) {
+        setMessage('✓ 正确,是 ' + q.note, 'ok');
+        playNote(q.string, q.fret);
+        const g = this.generation; // AMENDMENT
+        setTimeout(() => { if (this.generation === g) { this.start(); render(); } }, 900);
+      } else {
+        setMessage('✗ 不对,正确答案是 ' + q.note, 'bad');
+      }
+    },
+  };
+
   // ---------- 启动 ----------
   modes.reference.start();
   render();
