@@ -52,7 +52,11 @@ const Music = (() => {
     const allPositions = cands.filter(c => c.note === note);
     const stringsWithNote = [...new Set(allPositions.map(p => p.string))];
     const count = 1 + Math.floor(rng() * stringsWithNote.length);
-    const shuffled = stringsWithNote.slice().sort(() => rng() - 0.5);
+    const shuffled = stringsWithNote.slice();
+    for (let i = shuffled.length - 1; i > 0; i--) {
+      const j = Math.floor(rng() * (i + 1));
+      [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+    }
     const targetStrings = shuffled.slice(0, count).sort((a, b) => b - a);
     const targets = allPositions.filter(p => targetStrings.includes(p.string));
     return { note, targetStrings, targets, allPositions };

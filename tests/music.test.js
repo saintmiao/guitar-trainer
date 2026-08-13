@@ -112,4 +112,20 @@ test('generateFindNote: 空集返回 null', () => {
   assert.strictEqual(Music.generateFindNote({ pool: 'natural', strings: [3], fretMin: 1, fretMax: 1 }), null);
 });
 
+test('rng 注入: 确定性出题', () => {
+  const filters = { pool: 'natural', strings: [1, 2, 3, 4, 5, 6], fretMin: 0, fretMax: 12 };
+  // rng 恒 0: 猜音取第一个候选
+  const g0 = Music.generateGuessNote(filters, () => 0);
+  assert.deepStrictEqual(g0, Music.candidatePositions(filters)[0]);
+  // rng 恒 0.9999: 找位置取最后一个音、目标弦数拉满
+  const f1 = Music.generateFindNote(filters, () => 0.9999);
+  const lastNote = [...new Set(Music.candidatePositions(filters).map(c => c.note))].pop();
+  assert.strictEqual(f1.note, lastNote);
+  const stringsWithNote = [...new Set(f1.allPositions.map(p => p.string))];
+  assert.strictEqual(f1.targetStrings.length, stringsWithNote.length);
+  // 同一 rng 序列重复调用结果一致
+  const seq = () => { const vals = [0.3, 0.7, 0.1, 0.9, 0.5, 0.2]; let i = 0; return () => vals[i++ % vals.length]; };
+  assert.deepStrictEqual(Music.generateFindNote(filters, seq()), Music.generateFindNote(filters, seq()));
+});
+
 console.log(`\n${passed} tests passed`);

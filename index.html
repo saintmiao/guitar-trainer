@@ -36,6 +36,7 @@
   #answers { display: flex; gap: 8px; justify-content: center; padding: 12px; flex-wrap: wrap; }
   .ans-btn { padding: 10px 18px; font-size: 18px; border-radius: 8px; border: 1px solid #3a3a4a; background: var(--panel); color: var(--text); cursor: pointer; }
   .ans-btn:hover { border-color: var(--accent); }
+  .ans-btn:disabled { opacity: 0.4; cursor: default; }
   #message { text-align: center; min-height: 24px; font-size: 16px; padding-bottom: 14px; }
   #message.ok { color: var(--green); }
   #message.bad { color: var(--red); }
@@ -214,6 +215,8 @@
       if (s.filters && Array.isArray(s.filters.strings) && s.filters.strings.length > 0) {
         state.filters = s.filters;
       }
+      if (!Number.isFinite(state.filters.fretMin)) state.filters.fretMin = 0;
+      if (!Number.isFinite(state.filters.fretMax)) state.filters.fretMax = state.fretCount;
       state.filters.fretMin = Math.max(0, Math.min(state.filters.fretMin, state.fretCount));
       state.filters.fretMax = Math.max(0, Math.min(state.filters.fretMax, state.fretCount));
     } catch (e) { /* 损坏的存档直接忽略,用默认值 */ }
@@ -260,6 +263,7 @@
     start() {
       state.question = Music.generateGuessNote(state.filters);
       this.generation = (this.generation || 0) + 1; // AMENDMENT: 世代令牌,防止过期 setTimeout 跳题
+      this.locked = false;
       setMessage('', '');
       if (state.question) playNote(state.question.string, state.question.fret);
     },
@@ -284,14 +288,16 @@
         const b = document.createElement('button');
         b.className = 'ans-btn';
         b.textContent = n;
+        b.disabled = !!this.locked;
         b.onclick = () => { this.answer(n); render(); };
         container.appendChild(b);
       }
     },
     answer(n) {
       const q = state.question;
-      if (!q) return;
+      if (!q || this.locked) return;
       if (n === q.note) {
+        this.locked = true;
         setMessage('✓ 正确,是 ' + q.note, 'ok');
         playNote(q.string, q.fret);
         const g = this.generation; // AMENDMENT
@@ -310,7 +316,6 @@
       this.found = [];
       this.done = false;
       this.lastWrong = null;
-      this.generation = (this.generation || 0) + 1;
       setMessage('', '');
       if (state.question) playNote(state.question.targets[0].string, state.question.targets[0].fret);
     },
@@ -352,9 +357,7 @@
         playNote(s, f);
         if (this.found.length === q.targets.length) {
           this.done = true;
-          setMessage(`✓ 全部找齐!${this.questionLabel()} 在当前范围内共 ${q.allPositions.length} 处`, 'ok');
-          const g = this.generation;
-          setTimeout(() => { if (this.generation === g && state.mode === 'find') { this.start(); render(); } }, 2200);
+          setMessage(`✓ 全部找齐!${this.questionLabel()} 在当前范围内共 ${q.allPositions.length} 处 · 记牢后点下方「下一题」`, 'ok');
         } else {
           setMessage(`✓ 对了,还有 ${q.targets.length - this.found.length} 处`, 'ok');
         }
@@ -367,6 +370,14 @@
         this.lastWrong = { string: s, fret: f };
         setTimeout(() => { this.lastWrong = null; render(); }, 500);
       }
+    },
+    answerPad(container) {
+      if (!this.done) return;
+      const b = document.createElement('button');
+      b.className = 'ans-btn';
+      b.textContent = '下一题 →';
+      b.onclick = () => { this.start(); render(); };
+      container.appendChild(b);
     },
   };
 
