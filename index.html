@@ -8,7 +8,7 @@
   :root {
     --cream: #F3EFEA; --ink: #1A1A1A; --muted: #9a938a;
     --card: #ffffff; --chip: #DDD3C7;
-    --green: #48F08B; --red: #FF8A80; --gold: #F9AB00;
+    --green: #48F08B; --red: #FF8A80; --gold: #F9AB00; --yellow: #FCC934;
   }
   * { box-sizing: border-box; }
   body {
@@ -50,7 +50,7 @@
     font-size: 15px; font-weight: 600; color: var(--ink); cursor: pointer; user-select: none; flex: none;
   }
   .fb-cell.open { background: #E7E0D6; }
-  .fb-cell.hl { outline: 2px solid var(--ink); outline-offset: -2px; }
+  .fb-cell.hl { background: var(--yellow); outline: 2px solid var(--ink); outline-offset: -2px; }
   .fb-cell.correct { background: var(--green); }
   .fb-cell.wrong { background: var(--red); }
   .fb-cell.reveal { outline: 2.5px dashed var(--gold); outline-offset: -2.5px; }
@@ -122,7 +122,7 @@
     void el.offsetWidth; // 触发重排,让连续作答时动画重新播放
     el.classList.add('show');
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => el.classList.remove('show'), 3000);
+    toastTimer = setTimeout(() => el.classList.remove('show'), 2500);
   }
 
   const SOLFEGE = { 'C': 'Do', 'C#': 'Do#', 'D': 'Re', 'D#': 'Re#', 'E': 'Mi', 'F': 'Fa', 'F#': 'Fa#', 'G': 'Sol', 'G#': 'Sol#', 'A': 'La', 'A#': 'La#', 'B': 'Si' };
@@ -356,7 +356,7 @@
         showToast('✓ 正确,是 ' + noteFullLabel(q.note), 'ok');
         playNote(q.string, q.fret);
         const g = this.generation; // AMENDMENT
-        setTimeout(() => { if (this.generation === g && state.mode === 'guess') { this.start(); render(); } }, 900);
+        setTimeout(() => { if (this.generation === g && state.mode === 'guess') { this.start(); render(); } }, 2500);
       } else {
         setMessage('✗ 不对,正确答案是 ' + q.note, 'bad');
         showToast('✗ 不对,是 ' + noteFullLabel(q.note), 'bad');
