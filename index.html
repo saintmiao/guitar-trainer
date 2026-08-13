@@ -67,6 +67,16 @@
   #message { text-align: center; min-height: 24px; font-size: 15px; font-weight: 600; padding-bottom: 20px; }
   #message.ok { color: #0a7d3f; }
   #message.bad { color: #c5221f; }
+  #toast {
+    position: fixed; top: 16px; left: 50%; transform: translate(-50%, -10px);
+    padding: 10px 24px; border-radius: 999px; font-size: 16px; font-weight: 700;
+    color: var(--ink); background: #fff; border: 1.5px solid var(--chip);
+    opacity: 0; pointer-events: none; transition: opacity .18s ease, transform .18s ease;
+    z-index: 10; white-space: nowrap;
+  }
+  #toast.show { opacity: 1; transform: translate(-50%, 0); }
+  #toast.ok { background: var(--green); border-color: var(--green); }
+  #toast.bad { background: var(--red); border-color: var(--red); }
 </style>
 </head>
 <body>
@@ -75,6 +85,7 @@
   <div id="board-wrap"><div id="fretboard"></div></div>
   <div id="answers"></div>
   <div id="message"></div>
+  <div id="toast"></div>
   <script src="music.js"></script>
   <script>
   const state = {
@@ -101,6 +112,17 @@
     const el = document.getElementById('message');
     el.textContent = text;
     el.className = cls || '';
+  }
+
+  let toastTimer = 0;
+  function showToast(text, cls) {
+    const el = document.getElementById('toast');
+    el.textContent = text;
+    el.className = cls || '';
+    void el.offsetWidth; // 触发重排,让连续作答时动画重新播放
+    el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('show'), 1400);
   }
 
   function emptyFilterHTML() {
@@ -326,11 +348,13 @@
       if (n === q.note) {
         this.locked = true;
         setMessage('✓ 正确,是 ' + q.note, 'ok');
+        showToast('✓ 正确,是 ' + q.note, 'ok');
         playNote(q.string, q.fret);
         const g = this.generation; // AMENDMENT
         setTimeout(() => { if (this.generation === g && state.mode === 'guess') { this.start(); render(); } }, 900);
       } else {
         setMessage('✗ 不对,正确答案是 ' + q.note, 'bad');
+        showToast('✗ 不对,是 ' + q.note, 'bad');
       }
     },
   };
