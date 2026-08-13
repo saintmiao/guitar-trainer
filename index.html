@@ -221,11 +221,14 @@
 
   // ---------- 音频 ----------
   let audioCtx = null;
+  let audioUnlocked = false;
+  document.addEventListener('pointerdown', () => { audioUnlocked = true; });
   function ensureAudio() {
     if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
     if (audioCtx.state === 'suspended') audioCtx.resume();
   }
   function playNote(s, f) {
+    if (!audioUnlocked) return;
     ensureAudio();
     const t = audioCtx.currentTime;
     const osc = audioCtx.createOscillator();
@@ -356,7 +359,11 @@
           setMessage(`✓ 对了,还有 ${q.targets.length - this.found.length} 处`, 'ok');
         }
       } else if (!isTarget) {
-        setMessage('✗ 这不是 ' + this.questionLabel(), 'bad');
+        if (Music.pitchName(s, f) === q.note) {
+          setMessage('✗ 是 ' + this.questionLabel() + ',但不在本题目标弦上', 'bad');
+        } else {
+          setMessage('✗ 这不是 ' + this.questionLabel(), 'bad');
+        }
         this.lastWrong = { string: s, fret: f };
         setTimeout(() => { this.lastWrong = null; render(); }, 500);
       }
