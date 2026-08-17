@@ -1,0 +1,247 @@
+const vm = require('vm');
+const fs = require('fs');
+const assert = require('assert');
+
+function makeEl() {
+  const classes = new Set();
+  const el = {
+    children: [], style: {}, dataset: {}, offsetWidth: 0,
+    classList: {
+      add: c => classes.add(c),
+      remove: c => classes.delete(c),
+      contains: c => classes.has(c),
+    },
+    set className(v) { classes.clear(); String(v).split(/\s+/).filter(Boolean).forEach(c => classes.add(c)); },
+    get className() { return [...classes].join(' '); },
+    set innerHTML(v) { this.children = []; this._html = v; },
+    get innerHTML() { return this._html || ''; },
+    appendChild(c) { this.children.push(c); return c; },
+    insertAdjacentText(pos, t) { this.textContent = (this.textContent || '') + t; },
+    addEventListener() {},
+    querySelector: () => null,
+  };
+  return el;
+}
+
+const ids = {};
+function byId(id) { return ids[id] || (ids[id] = makeEl()); }
+
+const timers = [];
+const store = {};
+
+const sandbox = {
+  console,
+  document: {
+    createElement: () => makeEl(),
+    createTextNode: t => ({ text: t }),
+    getElementById: byId,
+    addEventListener() {},
+  },
+  localStorage: {
+    getItem: k => (k in store ? store[k] : null),
+    setItem: (k, v) => { store[k] = String(v); },
+  },
+  setTimeout: (fn, ms) => { timers.push({ fn, ms }); return timers.length; },
+  clearTimeout: () => {},
+  AudioContext: function () {
+    return {
+      currentTime: 0, state: 'running', resume() {}, destination: {},
+      createOscillator: () => ({ type: '', frequency: {}, connect: () => ({ connect() {} }), start() {}, stop() {} }),
+      createGain: () => ({ gain: { setValueAtTime() {}, exponentialRampToValueAtTime() {} }, connect: () => ({ connect() {} }) }),
+    };
+  },
+};
+sandbox.window = sandbox;
+sandbox.globalThis = sandbox;
+vm.createContext(sandbox);
+
+vm.runInContext(fs.readFileSync('/Users/xmly/Desktop/Guitar/music.js', 'utf8'), sandbox);
+const appSrc = fs.readFileSync('/tmp/app.js', 'utf8');
+vm.runInContext(appSrc, sandbox);
+
+const { modes, state, Music, loadSettings } = vm.runInContext('({ modes, state, Music, loadSettings })', sandbox);
+sandbox.loadSettings = loadSettings;
+let passed = 0;
+function test(name, fn) { fn(); passed++; console.log('ok -', name); }
+
+// ---- find 模式: 完成后不自动跳题,出现「下一题」按钮 ----
+test('find: 点齐后无自动跳题定时器,出现下一题按钮', () => {
+  state.mode = 'find';
+  const q = {
+    note: 'G',
+    targetStrings: [3],
+    targets: [{ string: 3, fret: 0, note: 'G' }, { string: 3, fret: 12, note: 'G' }],
+    allPositions: [{ string: 3, fret: 0, note: 'G' }, { string: 3, fret: 12, note: 'G' }, { string: 1, fret: 3, note: 'G' }],
+  };
+  const orig = Music.generateFindNote;
+  Music.generateFindNote = () => q;
+  timers.length = 0;
+  modes.find.start();
+  modes.find.onCellClick(3, 0);
+  modes.find.onCellClick(3, 12);
+  assert.strictEqual(modes.find.done, true);
+  assert.strictEqual(timers.length, 0, '不应有自动跳题定时器');
+  const pad = byId('answers');
+  modes.find.answerPad(pad);
+  assert.strictEqual(pad.children.length, 1);
+  assert.strictEqual(pad.children[0].textContent, '下一题 →');
+  // 点下一题 → start 被重新调用(题目重新生成)
+  let restarted = 0;
+  Music.generateFindNote = () => { restarted++; return q; };
+  pad.children[0].onclick();
+  assert.strictEqual(restarted, 1);
+  assert.strictEqual(modes.find.done, false);
+  Music.generateFindNote = orig;
+});
+
+test('find: 未完成时 answerPad 不出按钮', () => {
+  state.mode = 'find';
+  const orig = Music.generateFindNote;
+  Music.generateFindNote = () => ({
+    note: 'G', targetStrings: [3],
+    targets: [{ string: 3, fret: 0, note: 'G' }],
+    allPositions: [{ string: 3, fret: 0, note: 'G' }],
+  });
+  modes.find.start();
+  const pad = byId('answers');
+  modes.find.answerPad(pad);
+  assert.strictEqual(pad.children.length, 0);
+  Music.generateFindNote = orig;
+});
+
+// ---- guess 模式: 答对后锁定 ----
+test('guess: 答对后锁定,重复作答无效,按钮 disabled', () => {
+  state.mode = 'guess';
+  const orig = Music.generateGuessNote;
+  Music.generateGuessNote = () => ({ string: 3, fret: 0, note: 'G' });
+  modes.find.done = false;
+  modes.guess.start();
+  assert.strictEqual(modes.guess.locked, false);
+  modes.guess.answer('G');
+  assert.strictEqual(modes.guess.locked, true);
+  assert.ok(byId('toast').classList.contains('show'), '作答后 toast 应弹出');
+  assert.ok(byId('toast').classList.contains('ok'), '答对 toast 应为 ok 样式');
+  const msgAfterCorrect = byId('message').textContent;
+  modes.guess.answer('A'); // 锁定后再答,消息不应变化
+  assert.strictEqual(byId('message').textContent, msgAfterCorrect);
+  const pad = byId('answers');
+  modes.guess.answerPad(pad);
+  assert.ok(pad.children.length > 0);
+  assert.ok(pad.children.every(b => b.disabled === true));
+  modes.guess.start(); // 下一题解锁
+  assert.strictEqual(modes.guess.locked, false);
+  Music.generateGuessNote = orig;
+});
+
+// ---- loadSettings: 非法 fretMin/fretMax 回退 ----
+test('loadSettings: NaN 品位回退为 0/fretCount', () => {
+  store['guitar-trainer-settings'] = JSON.stringify({
+    mode: 'guess', display: 'note', key: 'C', fretCount: 12,
+    filters: { pool: 'natural', strings: [1, 2], fretMin: 'abc', fretMax: 99 },
+  });
+  sandbox.loadSettings();
+  assert.strictEqual(state.filters.fretMin, 0);
+  assert.strictEqual(state.filters.fretMax, 12);
+});
+
+// ---- 统计: 按玩法独立,首试答对才计入 ----
+test('stats: 猜音找位置分开统计,首试答对累计正确率和连对', () => {
+  state.mode = 'guess';
+  state.stats = { guess: { total: 0, correct: 0, streak: 0, best: 0 }, find: { total: 0, correct: 0, streak: 0, best: 0 } };
+  const orig = Music.generateGuessNote;
+  Music.generateGuessNote = () => ({ string: 3, fret: 0, note: 'G' });
+  modes.guess.start();
+  modes.guess.answer('G');
+  assert.deepStrictEqual(state.stats.guess, { total: 1, correct: 1, streak: 1, best: 1 });
+  modes.guess.start();
+  modes.guess.answer('A'); // 首试错
+  modes.guess.answer('G'); // 再对也不计正确
+  assert.deepStrictEqual(state.stats.guess, { total: 2, correct: 1, streak: 0, best: 1 });
+  assert.deepStrictEqual(state.stats.find, { total: 0, correct: 0, streak: 0, best: 0 }, '找位置统计不应受影响');
+  // best 持久化到存档,其余不持久
+  const saved = JSON.parse(store['guitar-trainer-settings']);
+  assert.deepStrictEqual(saved.bestStreak, { guess: 1, find: 0 });
+  assert.strictEqual(saved.stats, undefined);
+  Music.generateGuessNote = orig;
+});
+
+// ---- 显示模式: 答案按钮跟随 简谱/唱名 ----
+test('guess: 答案按钮文字跟随显示模式', () => {
+  state.mode = 'guess';
+  state.key = 'C';
+  const orig = Music.generateGuessNote;
+  Music.generateGuessNote = () => ({ string: 3, fret: 0, note: 'G' });
+  modes.guess.start();
+  const pad = byId('answers');
+  const firstLabel = () => {
+    pad.children.length = 0;
+    modes.guess.answerPad(pad);
+    return pad.children[0].textContent; // 自然音池第一个是 C
+  };
+  state.display = 'note';
+  assert.strictEqual(firstLabel(), 'C');
+  state.display = 'degree';
+  assert.strictEqual(firstLabel(), '1');
+  state.display = 'solfege';
+  assert.strictEqual(firstLabel(), 'Do');
+  state.display = 'note';
+  Music.generateGuessNote = orig;
+});
+
+// ---- 导航: 分组页签点击不崩溃 ----
+test('nav: 点击所有分组页签不报错,mode 始终有效', () => {
+  const renderNav = vm.runInContext('renderNav', sandbox);
+  state.mode = 'guess';
+  const nav = byId('nav');
+  renderNav();
+  const count = nav.children[0].children.length; // 第一行是分组页签
+  assert.strictEqual(count, 3, '应有三个分组页签');
+  for (let i = 0; i < count; i++) {
+    renderNav(); // 每次重新渲染,拿到新鲜按钮与闭包
+    const btn = nav.children[0].children[i];
+    btn.onclick(); // 不应抛错(空分组直接返回)
+    assert.ok(modes[state.mode], `点击分组页签 ${btn.textContent} 后 state.mode 应指向有效模式,实际为 ${state.mode}`);
+  }
+});
+
+// ---- 两级导航: 模式归组 ----
+test('nav: 每个模式有合法 group,三大类都有模式', () => {
+  const groups = new Set();
+  for (const m of Object.values(modes)) {
+    assert.ok(['quiz', 'tools', 'theory'].includes(m.group), m.name + ' 缺 group');
+    groups.add(m.group);
+  }
+  assert.strictEqual(groups.size, 3);
+});
+
+// ---- 和弦字典: 高亮与根音 ----
+test('chord: Am7 构成音高亮,根音用 root 样式', () => {
+  state.mode = 'chord';
+  state.display = 'note';
+  modes.chord.root = 'A';
+  modes.chord.symbol = 'm7';
+  // A 在 5弦空弦 / 6弦5品;C 在 5弦3品
+  assert.strictEqual(modes.chord.cellClass(5, 0), 'root');
+  assert.strictEqual(modes.chord.cellClass(5, 3), 'hl');
+  assert.strictEqual(modes.chord.cellClass(5, 1), ''); // A# 不是构成音
+  assert.strictEqual(modes.chord.label(5, 0), 'A'); // 显示模式 note
+  assert.strictEqual(modes.chord.label(5, 2), ''); // 非构成音不显示
+});
+
+// ---- 音程表: 不出指板 ----
+test('interval: board=false 且挂 theory 组', () => {
+  assert.strictEqual(modes.interval.board, false);
+  assert.strictEqual(modes.interval.group, 'theory');
+});
+
+// ---- 音程表: 渲染 13 张卡片 ----
+test('interval: content 渲染 13 张卡片', () => {
+  const el = makeEl();
+  modes.interval.content(el);
+  // content() appends one .iv-grid containing 13 .iv-card children
+  const grid = el.children[0];
+  assert.strictEqual(grid.className, 'iv-grid');
+  assert.strictEqual(grid.children.length, 13);
+});
+
+console.log(`\n${passed} smoke tests passed`);
