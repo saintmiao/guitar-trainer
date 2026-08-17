@@ -128,7 +128,7 @@
     fretCount: 12,
     filters: { pool: 'natural', strings: [1, 2, 3, 4, 5, 6], fretMin: 0, fretMax: 12 },
     question: null,
-    stats: { guess: { total: 0, correct: 0, streak: 0, best: 0 }, find: { total: 0, correct: 0, streak: 0, best: 0 } },
+    stats: { guess: { total: 0, correct: 0, streak: 0, best: 0, timeSum: 0, timeN: 0 }, find: { total: 0, correct: 0, streak: 0, best: 0, timeSum: 0, timeN: 0 } },
   };
 
   // 模式注册表: id -> { name, start(), questionHTML(), label(s,f), cellClass(s,f), onCellClick(s,f), answerPad(container) }
@@ -211,10 +211,11 @@
   }
 
   // ---------- 正确率统计(按玩法独立,仅 best 持久化) ----------
-  function recordResult(ok) {
+  function recordResult(ok, secs) {
     const s = state.stats[state.mode];
     if (!s) return 0;
     s.total++;
+    if (typeof secs === 'number') { s.timeSum = (s.timeSum || 0) + secs; s.timeN = (s.timeN || 0) + 1; }
     if (ok) { s.correct++; s.streak++; s.best = Math.max(s.best, s.streak); }
     else s.streak = 0;
     saveSettings();
@@ -232,6 +233,7 @@
       ['正确率', pct, ''],
       ['连对', String(s.streak), 'streak'],
       ['最佳', String(s.best), ''],
+      ['均时', s.timeN ? (s.timeSum / s.timeN).toFixed(1) + '秒' : '–', ''],
     ];
     for (const [label, val, cls] of items) {
       const p = document.createElement('span');
@@ -459,6 +461,7 @@
       this.generation = (this.generation || 0) + 1; // AMENDMENT: 世代令牌,防止过期 setTimeout 跳题
       this.locked = false;
       this.firstTry = true;
+      this.qStart = Date.now();
       setMessage('', '');
       if (state.question) playNote(state.question.string, state.question.fret);
     },
@@ -493,9 +496,11 @@
       if (!q || this.locked) return;
       if (n === q.note) {
         this.locked = true;
-        const streak = recordResult(this.firstTry);
-        setMessage('✓ 正确,是 ' + noteFullLabel(q.note), 'ok');
-        showToast('✓ 正确,是 ' + noteFullLabel(q.note), this.firstTry && streak >= 5 ? 'hot' : 'ok');
+        const secs = (Date.now() - this.qStart) / 1000;
+        const streak = recordResult(this.firstTry, secs);
+        const text = '✓ 正确,是 ' + noteFullLabel(q.note) + ' · 用时 ' + secs.toFixed(1) + '秒';
+        setMessage(text, 'ok');
+        showToast(text, this.firstTry && streak >= 5 ? 'hot' : 'ok');
         playNote(q.string, q.fret);
         const g = this.generation; // AMENDMENT
         setTimeout(() => { if (this.generation === g && state.mode === 'guess') { this.start(); render(); } }, 2500);
@@ -517,6 +522,7 @@
       this.done = false;
       this.clean = true;
       this.lastWrong = null;
+      this.qStart = Date.now();
       setMessage('', '');
       if (state.question) playNote(state.question.targets[0].string, state.question.targets[0].fret);
     },
@@ -558,8 +564,9 @@
         playNote(s, f);
         if (this.found.length === q.targets.length) {
           this.done = true;
-          recordResult(this.clean);
-          setMessage(`✓ 全部找齐!${this.questionLabel()} 在当前范围内共 ${q.allPositions.length} 处 · 记牢后点下方「下一题」`, 'ok');
+          const secs = (Date.now() - this.qStart) / 1000;
+          recordResult(this.clean, secs);
+          setMessage(`✓ 全部找齐!用时 ${secs.toFixed(1)}秒 · ${this.questionLabel()} 在当前范围内共 ${q.allPositions.length} 处 · 记牢后点下方「下一题」`, 'ok');
         } else {
           setMessage(`✓ 对了,还有 ${q.targets.length - this.found.length} 处`, 'ok');
         }

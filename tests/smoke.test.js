@@ -184,17 +184,26 @@ test('loadSettings: NaN 品位回退为 0/fretCount', () => {
 // ---- 统计: 按玩法独立,首试答对才计入 ----
 test('stats: 猜音找位置分开统计,首试答对累计正确率和连对', () => {
   state.mode = 'guess';
-  state.stats = { guess: { total: 0, correct: 0, streak: 0, best: 0 }, find: { total: 0, correct: 0, streak: 0, best: 0 } };
+  state.stats = { guess: { total: 0, correct: 0, streak: 0, best: 0, timeSum: 0, timeN: 0 }, find: { total: 0, correct: 0, streak: 0, best: 0, timeSum: 0, timeN: 0 } };
   const orig = Music.generateGuessNote;
   Music.generateGuessNote = () => ({ string: 3, fret: 0, note: 'G' });
   modes.guess.start();
   modes.guess.answer('G');
-  assert.deepStrictEqual(state.stats.guess, { total: 1, correct: 1, streak: 1, best: 1 });
+  assert.strictEqual(state.stats.guess.total, 1);
+  assert.strictEqual(state.stats.guess.correct, 1);
+  assert.strictEqual(state.stats.guess.streak, 1);
+  assert.strictEqual(state.stats.guess.best, 1);
+  assert.strictEqual(state.stats.guess.timeN, 1, '完成一题应累计计时');
+  assert.ok(state.stats.guess.timeSum >= 0);
   modes.guess.start();
   modes.guess.answer('A'); // 首试错
   modes.guess.answer('G'); // 再对也不计正确
-  assert.deepStrictEqual(state.stats.guess, { total: 2, correct: 1, streak: 0, best: 1 });
-  assert.deepStrictEqual(state.stats.find, { total: 0, correct: 0, streak: 0, best: 0 }, '找位置统计不应受影响');
+  assert.strictEqual(state.stats.guess.total, 2);
+  assert.strictEqual(state.stats.guess.correct, 1);
+  assert.strictEqual(state.stats.guess.streak, 0);
+  assert.strictEqual(state.stats.guess.best, 1);
+  assert.strictEqual(state.stats.guess.timeN, 2, '首试错的完成也计一次时长');
+  assert.deepStrictEqual(state.stats.find, { total: 0, correct: 0, streak: 0, best: 0, timeSum: 0, timeN: 0 }, '找位置统计不应受影响');
   // best 持久化到存档,其余不持久
   const saved = JSON.parse(store['guitar-trainer-settings']);
   assert.deepStrictEqual(saved.bestStreak, { guess: 1, find: 0 });
