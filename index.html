@@ -143,8 +143,9 @@
       b.textContent = g.name;
       b.onclick = () => {
         if (cur.group === g.id) return;
-        const first = Object.values(modes).find(m => m.group === g.id);
-        state.mode = Object.keys(modes).find(k => modes[k] === first);
+        const entry = Object.entries(modes).find(([, m]) => m.group === g.id);
+        if (!entry) return;
+        state.mode = entry[0];
         saveSettings(); currentMode().start(); render();
       };
       g1.appendChild(b);
