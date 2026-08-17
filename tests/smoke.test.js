@@ -357,4 +357,21 @@ test('chord: aug 无按法,回退全板且无切换链接', () => {
   assert.strictEqual(wrap.children.length, 1);
 });
 
+// ---- 和弦全板视图切走: 不残留「返回和弦图」链接 ----
+test('chord→reference: 全板视图切走后 board-wrap 只剩 fretboard', () => {
+  const render = vm.runInContext('render', sandbox);
+  state.mode = 'chord';
+  modes.chord.root = 'C';
+  modes.chord.symbol = '';
+  modes.chord.showAll = true;
+  render(); // 全板视图: #fretboard + .board-toggle 同在 wrap 下
+  state.mode = 'reference';
+  modes.reference.start();
+  render();
+  const wrap = byId('board-wrap');
+  assert.ok(!wrap.children.some(c => (c.className || '').includes('board-toggle')), '切换链接不应残留');
+  assert.strictEqual(wrap.children.filter(c => c.id === 'fretboard').length, 1);
+  modes.chord.showAll = false;
+});
+
 console.log(`\n${passed} smoke tests passed`);
