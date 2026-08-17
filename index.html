@@ -109,6 +109,7 @@
   .iv-meta { font-size: 12px; color: #6b655d; margin-top: 4px; }
   .iv-feel { font-size: 12px; color: var(--muted); margin-top: 2px; }
   .chord-diagram { display: flex; justify-content: center; cursor: pointer; }
+  .chord-picker { display: flex; gap: 18px; justify-content: center; align-items: center; flex-wrap: wrap; }
   .chord-diagrams { display: flex; gap: 20px; flex-wrap: wrap; justify-content: center; margin-bottom: 14px; }
   .chord-tag { text-align: center; font-size: 12px; color: var(--muted); margin-top: 2px; }
 </style>
@@ -643,13 +644,16 @@
     start() { this.picked = null; setMessage('', ''); },
     questionEl(el) {
       el.innerHTML = '';
-      el.appendChild(selectGroup('根音', Music.NOTE_NAMES.map(n => [n, n]), this.root, v => { this.root = v; this.picked = null; render(); }));
+      const row = document.createElement('div');
+      row.className = 'chord-picker';
+      row.appendChild(selectGroup('根音', Music.NOTE_NAMES.map(n => [n, n]), this.root, v => { this.root = v; this.picked = null; render(); }));
       const typeGroup = selectGroup('类型', Music.CHORD_TYPES.map(t => [t.symbol, (this.root + t.symbol) + ' ' + t.name]), this.symbol, v => { this.symbol = v; this.picked = null; render(); });
       const formula = document.createElement('span');
       formula.className = 'hint';
       formula.textContent = this.chordName() + ' = ' + this.notes().join(' ');
       typeGroup.appendChild(formula); // 构成音跟在类型下拉后面,同行显示
-      el.appendChild(typeGroup);
+      row.appendChild(typeGroup);
+      el.appendChild(row);
     },
     chordName() { return this.root + this.symbol; },
     notes() { return Music.chordNotes(this.root, this.symbol); },

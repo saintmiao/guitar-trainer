@@ -392,14 +392,17 @@ test('chord→reference: 切走后 board-wrap 只剩 fretboard', () => {
   assert.strictEqual(wrap.children.filter(c => c.id === 'fretboard').length, 1);
 });
 
-// ---- 构成音公式跟在类型下拉后面 ----
-test('chord: 构成音公式在类型组内同行显示', () => {
+// ---- 根音/类型同一行,构成音公式跟在类型下拉后 ----
+test('chord: 选择器一行排布,公式在类型组内', () => {
   state.mode = 'chord';
   modes.chord.root = 'C';
   modes.chord.symbol = '';
   const el = makeEl();
   modes.chord.questionEl(el);
-  const typeGroup = el.children[1];
+  const row = el.children[0];
+  assert.strictEqual(row.className, 'chord-picker');
+  assert.strictEqual(row.children.length, 2, '根音/类型应在同一行容器里');
+  const typeGroup = row.children[1];
   assert.strictEqual(typeGroup.children[0].textContent, '类型');
   const formula = typeGroup.children[typeGroup.children.length - 1];
   assert.strictEqual(formula.className, 'hint');
