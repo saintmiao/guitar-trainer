@@ -1,5 +1,6 @@
 const vm = require('vm');
 const fs = require('fs');
+const path = require('path');
 const assert = require('assert');
 
 function makeEl() {
@@ -55,8 +56,8 @@ sandbox.window = sandbox;
 sandbox.globalThis = sandbox;
 vm.createContext(sandbox);
 
-vm.runInContext(fs.readFileSync('/Users/xmly/Desktop/Guitar/music.js', 'utf8'), sandbox);
-const html = fs.readFileSync('/Users/xmly/Desktop/Guitar/index.html', 'utf8');
+vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'music.js'), 'utf8'), sandbox);
+const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
 const htmlLines = html.split('\n');
 const scriptStart = htmlLines.indexOf('  <script>');
 const scriptEnd = htmlLines.indexOf('  </script>');
@@ -249,6 +250,8 @@ test('interval: content 渲染 13 张卡片', () => {
   const grid = el.children[0];
   assert.strictEqual(grid.className, 'iv-grid');
   assert.strictEqual(grid.children.length, 13);
+  assert.ok(grid.children[0].innerHTML.includes('· 同度 ·')); // sub 渲染(纯一度/同度)
+  assert.ok(!grid.children[3].innerHTML.includes('· ·')); // sub 为空不出现双分隔符(小三度)
 });
 
 console.log(`\n${passed} smoke tests passed`);
