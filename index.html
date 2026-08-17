@@ -359,6 +359,7 @@
       if (m.content) m.content(wrap);
     } else {
       if (!document.getElementById('fretboard')) {
+        wrap.innerHTML = ''; // 清掉 board:false 模式残留的自定义内容(如音程卡片)
         const fb = document.createElement('div');
         fb.id = 'fretboard';
         wrap.appendChild(fb);
