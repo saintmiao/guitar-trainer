@@ -56,7 +56,14 @@ sandbox.globalThis = sandbox;
 vm.createContext(sandbox);
 
 vm.runInContext(fs.readFileSync('/Users/xmly/Desktop/Guitar/music.js', 'utf8'), sandbox);
-const appSrc = fs.readFileSync('/tmp/app.js', 'utf8');
+const html = fs.readFileSync('/Users/xmly/Desktop/Guitar/index.html', 'utf8');
+const htmlLines = html.split('\n');
+const scriptStart = htmlLines.indexOf('  <script>');
+const scriptEnd = htmlLines.indexOf('  </script>');
+if (scriptStart === -1 || scriptEnd === -1 || scriptEnd <= scriptStart) {
+  throw new Error('index.html 中未找到 "  <script>" / "  </script>" 标记行,无法提取内联脚本');
+}
+const appSrc = htmlLines.slice(scriptStart + 1, scriptEnd).join('\n');
 vm.runInContext(appSrc, sandbox);
 
 const { modes, state, Music, loadSettings } = vm.runInContext('({ modes, state, Music, loadSettings })', sandbox);
