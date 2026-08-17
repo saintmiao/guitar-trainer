@@ -251,6 +251,32 @@ test('nav: 每个模式有合法 group,三大类都有模式', () => {
   assert.strictEqual(groups.size, 3);
 });
 
+// ---- 品数调整: 自定义品位区间不被吞 ----
+test('品数: 全板区间跟随品数,自定义区间保持', () => {
+  const render = vm.runInContext('render', sandbox);
+  const fretCountSel = () => {
+    render();
+    return byId('controls').children
+      .filter(g => g.children[0] && g.children[0].textContent === '品数')[0].children[1];
+  };
+  state.mode = 'reference';
+  // 全板区间: 品数12 + 品位0-12 → 调15,跟随为15
+  state.fretCount = 12; state.filters.fretMin = 0; state.filters.fretMax = 12;
+  let sel = fretCountSel();
+  sel.value = '15'; sel.onchange();
+  assert.strictEqual(state.filters.fretMax, 15, '全板区间应跟随品数');
+  // 自定义区间: 品位改为0-5 → 调24,保持5
+  state.filters.fretMax = 5;
+  sel = fretCountSel();
+  sel.value = '24'; sel.onchange();
+  assert.strictEqual(state.filters.fretMax, 5, '自定义区间不应被吞');
+  // 钳制仍生效: 自定义0-20 → 调12,钳为12
+  state.filters.fretMax = 20;
+  sel = fretCountSel();
+  sel.value = '12'; sel.onchange();
+  assert.strictEqual(state.filters.fretMax, 12, '超出新品数仍应钳制');
+});
+
 // ---- 和弦字典: 高亮与根音 ----
 test('chord: Am7 构成音高亮,根音用 root 样式', () => {
   state.mode = 'chord';

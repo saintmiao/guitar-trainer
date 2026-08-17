@@ -274,7 +274,9 @@
     c.appendChild(selectGroup('显示', [['note', '音名'], ['degree', '简谱'], ['solfege', '唱名']], state.display, v => { state.display = v; saveSettings(); render(); }));
     c.appendChild(selectGroup('调', Music.KEYS.map(k => [k, k + ' 大调']), state.key, v => { state.key = v; saveSettings(); render(); }));
     c.appendChild(selectGroup('品数', [[12, '12'], [15, '15'], [24, '24']], state.fretCount, v => {
+      const fullRange = state.filters.fretMax === state.fretCount; // 未自定义区间时才跟随品数
       state.fretCount = Number(v);
+      if (fullRange) state.filters.fretMax = state.fretCount;
       state.filters.fretMin = Math.min(state.filters.fretMin, state.fretCount);
       state.filters.fretMax = Math.min(state.filters.fretMax, state.fretCount);
       saveSettings(); currentMode().start(); render();
