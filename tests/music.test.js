@@ -145,6 +145,9 @@ test('chordNotes: 各类和弦构成音', () => {
   assert.deepStrictEqual(Music.chordNotes('C', '7'), ['C', 'E', 'G', 'A#']);
   assert.deepStrictEqual(Music.chordNotes('B', 'dim'), ['B', 'D', 'F']);
   assert.deepStrictEqual(Music.chordNotes('D', 'sus4'), ['D', 'G', 'A']);
+  assert.deepStrictEqual(Music.chordNotes('C', 'aug'), ['C', 'E', 'G#']);
+  assert.deepStrictEqual(Music.chordNotes('B', 'm7♭5'), ['B', 'D', 'F', 'A']);
+  assert.deepStrictEqual(Music.chordNotes('C', 'sus2'), ['C', 'D', 'G']);
 });
 
 test('chordNotes: 非法输入返回 null', () => {
