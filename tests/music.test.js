@@ -189,15 +189,31 @@ test('BARRE_SHAPES: base=1 时发音 ⊆ 构成音且含根音', () => {
 });
 
 test('chordShape: 手工表 / 横按平移 / 回退', () => {
-  assert.deepStrictEqual(Music.chordShape('C', ''), Music.CHORD_SHAPES['C']);
+  assert.deepStrictEqual(Music.chordShape('C', '').frets, Music.CHORD_SHAPES['C'].frets);
   const fsharp = Music.chordShape('F#', '');
   assert.strictEqual(fsharp.base, 2); // F# 在 6弦2品 → E型 base2
   assert.deepStrictEqual(fsharp.frets, [2, 4, 4, 3, 2, 2]);
-  assert.deepStrictEqual(Music.chordShape('D', 'm7'), Music.CHORD_SHAPES['Dm7']);
+  assert.deepStrictEqual(Music.chordShape('D', 'm7').frets, Music.CHORD_SHAPES['Dm7'].frets);
   assert.strictEqual(Music.chordShape('C', 'aug'), null); // 无按法 → 回退
   const csharpm = Music.chordShape('C#', 'm');
   assert.strictEqual(csharpm.base, 4); // C# 在 6弦9品(E型)/5弦4品(A型),取较低把位 → A型 base4
   assert.deepStrictEqual(csharpm.frets, ['x', 4, 6, 6, 5, 4]);
+});
+
+test('chordShapes: 多按法、标注、去重、排序', () => {
+  const c = Music.chordShapes('C', '');
+  assert.strictEqual(c.length, 3); // 开放 + A型3fr + E型8fr
+  assert.deepStrictEqual(c.map(s => s.tag), ['开放按法', 'A 型横按·3fr', 'E 型横按·8fr']);
+  assert.deepStrictEqual(c[1].frets, ['x', 3, 5, 5, 5, 3]);
+  assert.deepStrictEqual(c[2].frets, [8, 10, 10, 9, 8, 8]);
+  const f = Music.chordShapes('F', '');
+  assert.strictEqual(f.length, 2); // E型1品与开放图重复,被去掉
+  assert.deepStrictEqual(f.map(s => s.tag), ['开放按法', 'A 型横按·8fr']);
+  const g5 = Music.chordShapes('G', '5'); // 5 和弦无横按指型,只有手工表
+  assert.strictEqual(g5.length, 1);
+  assert.strictEqual(g5[0].tag, '3 品把位');
+  assert.deepStrictEqual(Music.chordShapes('C', 'aug'), []); // 无按法
+  assert.deepStrictEqual(Music.chordShapes('H', ''), []); // 非法根音
 });
 
 // 和弦图只画 4 品窗口:所有按品(非空弦)相对 base 必须落在 1~4

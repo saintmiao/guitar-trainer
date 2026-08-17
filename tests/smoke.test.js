@@ -330,17 +330,40 @@ test('interval→reference: 切回指板模式后 board-wrap 无残留 iv-grid',
   assert.ok(wrap.children.some(c => c.id === 'fretboard'));
 });
 
-// ---- 和弦图: 有图时图在上全板在下,无图只有全板 ----
-test('chord: C 有按法图,content 出 SVG + 全板', () => {
+// ---- 和弦图: 有图时多张标注图横排在上,全板在下 ----
+test('chord: C 出 3 张带标注的按法图 + 全板', () => {
   state.mode = 'chord';
   modes.chord.root = 'C';
   modes.chord.symbol = '';
   const el = makeEl();
   modes.chord.content(el);
-  assert.strictEqual(el.children[0].className, 'chord-diagram');
-  assert.ok(el.children[0].innerHTML.includes('<svg'));
+  const row = el.children[0];
+  assert.strictEqual(row.className, 'chord-diagrams');
+  assert.strictEqual(row.children.length, 3);
+  assert.ok(row.children[0].children[0].innerHTML.includes('<svg'));
+  assert.deepStrictEqual(row.children.map(c => c.children[1].textContent), ['开放按法', 'A 型横按·3fr', 'E 型横按·8fr']);
   assert.strictEqual(el.children[1].id, 'fretboard');
-  assert.strictEqual(el.children.length, 2);
+});
+
+// ---- 糖果色点亮: 点构成音全板同名音点亮,再点取消 ----
+test('chord: 点 E 全板 E 糖果色,再点取消;非构成音不点亮', () => {
+  state.mode = 'chord';
+  modes.chord.root = 'C';
+  modes.chord.symbol = '';
+  modes.chord.picked = null;
+  modes.chord.onCellClick(1, 0); // 1弦空弦 = E
+  assert.strictEqual(modes.chord.picked, 'E');
+  assert.strictEqual(modes.chord.cellClass(4, 2), 'hl picked'); // 4弦2品 = E
+  assert.strictEqual(modes.chord.cellClass(5, 3), 'root'); // C 不受点亮影响
+  assert.strictEqual(modes.chord.cellClass(1, 1), ''); // F 不是构成音
+  modes.chord.onCellClick(4, 2); // 再点 E → 取消
+  assert.strictEqual(modes.chord.picked, null);
+  assert.strictEqual(modes.chord.cellClass(4, 2), 'hl');
+  modes.chord.onCellClick(1, 1); // F 非构成音,不点亮
+  assert.strictEqual(modes.chord.picked, null);
+  modes.chord.picked = 'E';
+  modes.chord.start(); // 重新开始/切模式清除点亮
+  assert.strictEqual(modes.chord.picked, null);
 });
 
 test('chord: aug 无按法,只有全板', () => {

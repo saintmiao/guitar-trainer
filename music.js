@@ -103,24 +103,31 @@ const Music = (() => {
     },
   };
 
+  // 返回所有可用按法(最多3个:手工表 + E型横按 + A型横按),每个带 tag 标注;无按法返回 []
+  function chordShapes(root, symbol) {
+    if (!NOTE_NAMES.includes(root)) return [];
+    const out = [];
+    const curated = CHORD_SHAPES[root + symbol];
+    if (curated) {
+      out.push({ frets: curated.frets, fingers: curated.fingers, base: curated.base, tag: curated.base === 1 ? '开放按法' : curated.base + ' 品把位' });
+    }
+    if (['', 'm', '7', 'm7'].includes(symbol)) {
+      const bases = { E: (noteIndex(root) - noteIndex('E') + 12) % 12, A: (noteIndex(root) - noteIndex('A') + 12) % 12 };
+      for (const form of ['E', 'A']) {
+        const base = bases[form];
+        if (base < 1 || base > 12) continue;
+        const shape = BARRE_SHAPES[form][symbol];
+        const frets = shape.rel.map(v => v === 'x' ? 'x' : v + base - 1);
+        if (out.some(s => s.frets.every((v, i) => v === frets[i]))) continue; // 与已有按法重复(如 F 开放图 = E型1品)
+        out.push({ frets, fingers: shape.fingers, base, tag: form + ' 型横按·' + base + 'fr' });
+      }
+    }
+    out.sort((x, y) => x.base - y.base);
+    return out;
+  }
+
   function chordShape(root, symbol) {
-    const hit = CHORD_SHAPES[root + symbol];
-    if (hit) return hit;
-    if (!['', 'm', '7', 'm7'].includes(symbol) || !NOTE_NAMES.includes(root)) return null;
-    const eBase = (noteIndex(root) - noteIndex('E') + 12) % 12; // 根音在 6 弦的品位
-    const aBase = (noteIndex(root) - noteIndex('A') + 12) % 12; // 根音在 5 弦的品位
-    const cands = [];
-    if (eBase >= 1 && eBase <= 12) cands.push({ form: 'E', base: eBase });
-    if (aBase >= 1 && aBase <= 12) cands.push({ form: 'A', base: aBase });
-    if (!cands.length) return null;
-    cands.sort((x, y) => x.base - y.base || (x.form === 'E' ? -1 : 1));
-    const { form, base } = cands[0];
-    const shape = BARRE_SHAPES[form][symbol];
-    return {
-      frets: shape.rel.map(v => v === 'x' ? 'x' : v + base - 1),
-      fingers: shape.fingers,
-      base,
-    };
+    return chordShapes(root, symbol)[0] || null;
   }
 
   function candidatePositions(filters) {
@@ -159,7 +166,7 @@ const Music = (() => {
     return { note, targetStrings, targets, allPositions };
   }
 
-  return { NOTE_NAMES, NATURAL_NOTES, KEYS, STRING_OPEN_NOTE, noteIndex, pitchName, midiNote, frequency, degreeLabel, CHORD_TYPES, chordNotes, CHORD_SHAPES, BARRE_SHAPES, chordShape, candidatePositions, generateGuessNote, generateFindNote };
+  return { NOTE_NAMES, NATURAL_NOTES, KEYS, STRING_OPEN_NOTE, noteIndex, pitchName, midiNote, frequency, degreeLabel, CHORD_TYPES, chordNotes, CHORD_SHAPES, BARRE_SHAPES, chordShape, chordShapes, candidatePositions, generateGuessNote, generateFindNote };
 })();
 
 if (typeof module !== 'undefined' && module.exports) module.exports = Music;

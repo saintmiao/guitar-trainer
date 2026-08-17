@@ -66,6 +66,7 @@
   .fb-cell.open { background: #E7E0D6; }
   .fb-cell.hl { background: var(--yellow); outline: 2px solid var(--ink); outline-offset: -2px; }
   .fb-cell.root { background: var(--ink); color: #fff; }
+  .fb-cell.picked { background: #FF8FB8; color: #6D1038; outline: 2px solid #6D1038; outline-offset: -2px; }
   .fb-cell.correct { background: var(--green); }
   .fb-cell.wrong { background: var(--red); }
   .fb-cell.reveal { outline: 2.5px dashed var(--gold); outline-offset: -2.5px; }
@@ -108,6 +109,8 @@
   .iv-meta { font-size: 12px; color: #6b655d; margin-top: 4px; }
   .iv-feel { font-size: 12px; color: var(--muted); margin-top: 2px; }
   .chord-diagram { display: flex; justify-content: center; cursor: pointer; }
+  .chord-diagrams { display: flex; gap: 20px; flex-wrap: wrap; justify-content: center; margin-bottom: 14px; }
+  .chord-tag { text-align: center; font-size: 12px; color: var(--muted); margin-top: 2px; }
 </style>
 </head>
 <body>
@@ -636,11 +639,12 @@
     board: false,
     root: 'C',
     symbol: '',
-    start() { setMessage('', ''); },
+    picked: null, // 全板上被点亮的构成音(同名音全部糖果色)
+    start() { this.picked = null; setMessage('', ''); },
     questionEl(el) {
       el.innerHTML = '';
-      el.appendChild(selectGroup('根音', Music.NOTE_NAMES.map(n => [n, n]), this.root, v => { this.root = v; render(); }));
-      const typeGroup = selectGroup('类型', Music.CHORD_TYPES.map(t => [t.symbol, (this.root + t.symbol) + ' ' + t.name]), this.symbol, v => { this.symbol = v; render(); });
+      el.appendChild(selectGroup('根音', Music.NOTE_NAMES.map(n => [n, n]), this.root, v => { this.root = v; this.picked = null; render(); }));
+      const typeGroup = selectGroup('类型', Music.CHORD_TYPES.map(t => [t.symbol, (this.root + t.symbol) + ' ' + t.name]), this.symbol, v => { this.symbol = v; this.picked = null; render(); });
       const formula = document.createElement('span');
       formula.className = 'hint';
       formula.textContent = this.chordName() + ' = ' + this.notes().join(' ');
@@ -656,12 +660,30 @@
     cellClass(s, f) {
       const note = Music.pitchName(s, f);
       if (!this.notes().includes(note)) return '';
-      return note === this.root ? 'root' : 'hl';
+      const base = note === this.root ? 'root' : 'hl';
+      return note === this.picked ? base + ' picked' : base;
     },
-    onCellClick(s, f) { playNote(s, f); },
+    onCellClick(s, f) {
+      playNote(s, f);
+      const note = Music.pitchName(s, f);
+      if (this.notes().includes(note)) this.picked = this.picked === note ? null : note;
+    },
     content(el) {
-      const shape = Music.chordShape(this.root, this.symbol);
-      if (shape) el.appendChild(chordDiagramEl(shape)); // 有按法图时图在上,全板在下
+      const shapes = Music.chordShapes(this.root, this.symbol);
+      if (shapes.length) { // 按法图横排在上(每张带标注),全板在下
+        const row = document.createElement('div');
+        row.className = 'chord-diagrams';
+        for (const shape of shapes) {
+          const card = document.createElement('div');
+          card.appendChild(chordDiagramEl(shape));
+          const tag = document.createElement('div');
+          tag.className = 'chord-tag';
+          tag.textContent = shape.tag;
+          card.appendChild(tag);
+          row.appendChild(card);
+        }
+        el.appendChild(row);
+      }
       const fb = document.createElement('div');
       fb.id = 'fretboard';
       el.appendChild(fb);
