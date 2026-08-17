@@ -330,4 +330,31 @@ test('interval→reference: 切回指板模式后 board-wrap 无残留 iv-grid',
   assert.ok(wrap.children.some(c => c.id === 'fretboard'));
 });
 
+// ---- 和弦图: 有图出 SVG,无图回退全板 ----
+test('chord: C 有按法图,content 出 SVG;切全板', () => {
+  state.mode = 'chord';
+  modes.chord.root = 'C';
+  modes.chord.symbol = '';
+  modes.chord.showAll = false;
+  const el = makeEl();
+  modes.chord.content(el);
+  assert.strictEqual(el.children[0].className, 'chord-diagram');
+  assert.ok(el.children[0].innerHTML.includes('<svg'));
+  assert.strictEqual(el.children[1].textContent, '在全板查看构成音');
+  el.children[1].onclick(); // 切到全板(内部走 render,不报错即可)
+  assert.strictEqual(modes.chord.showAll, true);
+});
+
+test('chord: aug 无按法,回退全板且无切换链接', () => {
+  state.mode = 'chord';
+  modes.chord.root = 'C';
+  modes.chord.symbol = 'aug';
+  modes.chord.showAll = false;
+  const wrap = byId('board-wrap'); // content 内会调 renderFretboard,需挂在已注册根下
+  wrap.innerHTML = '';
+  modes.chord.content(wrap);
+  assert.strictEqual(wrap.children[0].id, 'fretboard');
+  assert.strictEqual(wrap.children.length, 1);
+});
+
 console.log(`\n${passed} smoke tests passed`);
