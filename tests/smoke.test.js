@@ -6,7 +6,7 @@ const assert = require('assert');
 function makeEl() {
   const classes = new Set();
   const el = {
-    children: [], style: {}, dataset: {}, offsetWidth: 0,
+    children: [], style: {}, dataset: {}, offsetWidth: 0, _dead: false,
     classList: {
       add: c => classes.add(c),
       remove: c => classes.delete(c),
@@ -14,9 +14,13 @@ function makeEl() {
     },
     set className(v) { classes.clear(); String(v).split(/\s+/).filter(Boolean).forEach(c => classes.add(c)); },
     get className() { return [...classes].join(' '); },
-    set innerHTML(v) { this.children = []; this._html = v; },
+    set innerHTML(v) {
+      for (const c of this.children) c._dead = true; // innerHTML 清空 = 子树从 DOM 移除
+      this.children = [];
+      this._html = v;
+    },
     get innerHTML() { return this._html || ''; },
-    appendChild(c) { this.children.push(c); return c; },
+    appendChild(c) { c._dead = false; this.children.push(c); return c; },
     insertAdjacentText(pos, t) { this.textContent = (this.textContent || '') + t; },
     addEventListener() {},
     querySelector: () => null,
@@ -25,7 +29,32 @@ function makeEl() {
 }
 
 const ids = {};
-function byId(id) { return ids[id] || (ids[id] = makeEl()); }
+// 在已注册根元素的子树中递归查找 id;被 innerHTML 清掉的(_dead)节点等同已移除
+function findInTree(el, id) {
+  if (el._dead) return null;
+  if (el.id === id) return el;
+  for (const c of el.children || []) {
+    const hit = findInTree(c, id);
+    if (hit) return hit;
+  }
+  return null;
+}
+function byId(id) {
+  for (const root of Object.values(ids)) {
+    const hit = findInTree(root, id);
+    if (hit) return hit;
+  }
+  const cached = ids[id];
+  if (cached) return cached._dead ? null : cached;
+  return (ids[id] = makeEl());
+}
+
+// 模拟 index.html 静态标记: <div id="board-wrap"><div id="fretboard"></div></div>
+const boardWrapEl = byId('board-wrap');
+const initialFb = makeEl();
+initialFb.id = 'fretboard';
+boardWrapEl.appendChild(initialFb);
+ids['fretboard'] = initialFb;
 
 const timers = [];
 const store = {};
@@ -252,6 +281,18 @@ test('interval: content 渲染 13 张卡片', () => {
   assert.strictEqual(grid.children.length, 13);
   assert.ok(grid.children[0].innerHTML.includes('· 同度 ·')); // sub 渲染(纯一度/同度)
   assert.ok(!grid.children[3].innerHTML.includes('· ·')); // sub 为空不出现双分隔符(小三度)
+});
+
+// ---- board:false 往返: 切回指板模式无残留卡片 ----
+test('interval→reference: 切回指板模式后 board-wrap 无残留 iv-grid', () => {
+  const render = vm.runInContext('render', sandbox);
+  state.mode = 'interval';
+  modes.interval.start(); render();
+  state.mode = 'reference';
+  modes.reference.start(); render();
+  const wrap = byId('board-wrap');
+  assert.ok(!wrap.children.some(c => (c.className || '').includes('iv-grid')));
+  assert.ok(wrap.children.some(c => c.id === 'fretboard'));
 });
 
 console.log(`\n${passed} smoke tests passed`);
