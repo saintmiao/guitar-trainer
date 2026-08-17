@@ -200,4 +200,19 @@ test('chordShape: 手工表 / 横按平移 / 回退', () => {
   assert.deepStrictEqual(csharpm.frets, ['x', 4, 6, 6, 5, 4]);
 });
 
+// 和弦图只画 4 品窗口:所有按品(非空弦)相对 base 必须落在 1~4
+test('按法窗口: 所有按品相对 base 落在 1~4', () => {
+  const fits = (frets, base, name) => {
+    for (const v of frets) {
+      if (typeof v !== 'number' || v === 0) continue;
+      const rel = v - base + 1;
+      assert.ok(rel >= 1 && rel <= 4, name + ' 第' + v + '品超出窗口(base=' + base + ')');
+    }
+  };
+  for (const [name, shape] of Object.entries(Music.CHORD_SHAPES)) fits(shape.frets, shape.base, name);
+  for (const [form, bySymbol] of Object.entries(Music.BARRE_SHAPES)) {
+    for (const [symbol, shape] of Object.entries(bySymbol)) fits(shape.rel, 1, form + '/' + symbol);
+  }
+});
+
 console.log(`\n${passed} tests passed`);

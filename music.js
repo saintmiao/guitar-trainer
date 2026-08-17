@@ -83,8 +83,8 @@ const Music = (() => {
     'E5':     { frets: [0, 2, 2, 'x', 'x', 'x'], fingers: [0, 1, 2, null, null, null], base: 1 },
     'A5':     { frets: ['x', 0, 2, 2, 'x', 'x'], fingers: [null, 0, 1, 2, null, null], base: 1 },
     'D5':     { frets: ['x', 'x', 0, 2, 3, 'x'], fingers: [null, null, 0, 1, 3, null], base: 1 },
-    'G5':     { frets: [3, 5, 5, 'x', 'x', 'x'], fingers: [1, 3, 4, null, null, null], base: 1 },
-    'C5':     { frets: ['x', 3, 5, 5, 'x', 'x'], fingers: [null, 1, 3, 4, null, null], base: 1 },
+    'G5':     { frets: [3, 5, 5, 'x', 'x', 'x'], fingers: [1, 3, 4, null, null, null], base: 3 },
+    'C5':     { frets: ['x', 3, 5, 5, 'x', 'x'], fingers: [null, 1, 3, 4, null, null], base: 3 },
   };
 
   // 可移动横按指型:rel 为相对品位(1=横按品),绝对品 = rel + base - 1
