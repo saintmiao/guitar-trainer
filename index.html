@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>吉他指板练习</title>
+<title>吉他音乐教室</title>
 <link rel="icon" type="image/png" href="logo.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <style>
@@ -31,12 +31,14 @@
   .group { display: flex; gap: 8px; align-items: center; }
   .group > label { font-size: 12px; color: var(--muted); }
   .tab {
-    padding: 8px 18px; border-radius: 999px; border: none; background: transparent;
-    color: var(--ink); cursor: pointer; font-size: 14px; font-weight: 500;
+    padding: 4px 2px; border: none; background: transparent;
+    color: var(--muted); cursor: pointer; font-size: 16px; font-weight: 700;
+    border-bottom: 2.5px solid transparent;
   }
-  .tab.active { background: var(--ink); color: #fff; }
+  .tab.active { color: var(--ink); border-bottom-color: var(--ink); }
   #nav { display: flex; flex-direction: column; gap: 8px; margin: 14px 22px 0; }
   .nav-row { display: flex; gap: 8px; flex-wrap: wrap; }
+  #nav .nav-row:first-child { gap: 22px; }
   .subtab {
     padding: 5px 14px; border-radius: 999px; border: 1.5px solid var(--chip);
     background: #fff; color: var(--ink); cursor: pointer; font-size: 13px; font-weight: 600;
@@ -108,7 +110,7 @@
 </style>
 </head>
 <body>
-  <div id="brand"><img src="logo.png" alt="指板 logo"><span>吉他指板练习</span></div>
+  <div id="brand"><img src="logo.png" alt="指板 logo"><span>吉他音乐教室</span></div>
   <div id="nav"></div>
   <div id="controls"></div>
   <div id="stats"></div>
@@ -347,9 +349,10 @@
 
   function render() {
     renderNav();
+    const m = currentMode();
+    document.getElementById('controls').style.display = m.controls === false ? 'none' : '';
     renderControls();
     renderStats();
-    const m = currentMode();
     const qEl = document.getElementById('question');
     if (m.questionEl) m.questionEl(qEl);
     else qEl.innerHTML = (m.questionHTML && m.questionHTML()) || '';
@@ -631,6 +634,7 @@
     name: '音程表',
     group: 'theory',
     board: false,
+    controls: false,
     start() { setMessage('', ''); },
     questionHTML() {
       return '音程速查<div class="hint">点击卡片:先根音 C,后音程上方音</div>';
