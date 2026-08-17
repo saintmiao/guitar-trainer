@@ -47,6 +47,82 @@ const Music = (() => {
     return type.intervals.map(i => NOTE_NAMES[(r + i) % 12]);
   }
 
+  // frets/fingers: 6弦→1弦;'x'=不弹,0=空弦;fingers 中 null=不弹,0=空弦,1-4=手指
+  const CHORD_SHAPES = {
+    'C':      { frets: ['x', 3, 2, 0, 1, 0], fingers: [null, 3, 2, 0, 1, 0], base: 1 },
+    'D':      { frets: ['x', 'x', 0, 2, 3, 2], fingers: [null, null, 0, 1, 3, 2], base: 1 },
+    'E':      { frets: [0, 2, 2, 1, 0, 0], fingers: [0, 2, 3, 1, 0, 0], base: 1 },
+    'F':      { frets: [1, 3, 3, 2, 1, 1], fingers: [1, 3, 4, 2, 1, 1], base: 1 },
+    'G':      { frets: [3, 2, 0, 0, 0, 3], fingers: [2, 1, 0, 0, 0, 3], base: 1 },
+    'A':      { frets: ['x', 0, 2, 2, 2, 0], fingers: [null, 0, 1, 2, 3, 0], base: 1 },
+    'Am':     { frets: ['x', 0, 2, 2, 1, 0], fingers: [null, 0, 2, 3, 1, 0], base: 1 },
+    'Dm':     { frets: ['x', 'x', 0, 2, 3, 1], fingers: [null, null, 0, 2, 3, 1], base: 1 },
+    'Em':     { frets: [0, 2, 2, 0, 0, 0], fingers: [0, 2, 3, 0, 0, 0], base: 1 },
+    'A7':     { frets: ['x', 0, 2, 0, 2, 0], fingers: [null, 0, 2, 0, 3, 0], base: 1 },
+    'B7':     { frets: ['x', 2, 1, 2, 0, 2], fingers: [null, 2, 1, 3, 0, 4], base: 1 },
+    'C7':     { frets: ['x', 3, 2, 3, 1, 0], fingers: [null, 3, 2, 4, 1, 0], base: 1 },
+    'D7':     { frets: ['x', 'x', 0, 2, 1, 2], fingers: [null, null, 0, 2, 1, 3], base: 1 },
+    'E7':     { frets: [0, 2, 0, 1, 0, 0], fingers: [0, 2, 0, 1, 0, 0], base: 1 },
+    'G7':     { frets: [3, 2, 0, 0, 0, 1], fingers: [3, 2, 0, 0, 0, 1], base: 1 },
+    'Am7':    { frets: ['x', 0, 2, 0, 1, 0], fingers: [null, 0, 2, 0, 1, 0], base: 1 },
+    'Dm7':    { frets: ['x', 'x', 0, 2, 1, 1], fingers: [null, null, 0, 2, 1, 1], base: 1 },
+    'Em7':    { frets: [0, 2, 0, 0, 0, 0], fingers: [0, 2, 0, 0, 0, 0], base: 1 },
+    'Amaj7':  { frets: ['x', 0, 2, 1, 2, 0], fingers: [null, 0, 2, 1, 3, 0], base: 1 },
+    'Cmaj7':  { frets: ['x', 3, 2, 0, 0, 0], fingers: [null, 3, 2, 0, 0, 0], base: 1 },
+    'Dmaj7':  { frets: ['x', 'x', 0, 2, 2, 2], fingers: [null, null, 0, 1, 2, 3], base: 1 },
+    'Emaj7':  { frets: [0, 2, 1, 1, 0, 0], fingers: [0, 3, 2, 1, 0, 0], base: 1 },
+    'Fmaj7':  { frets: ['x', 'x', 3, 2, 1, 0], fingers: [null, null, 3, 2, 1, 0], base: 1 },
+    'Gmaj7':  { frets: [3, 2, 0, 0, 0, 2], fingers: [2, 1, 0, 0, 0, 3], base: 1 },
+    'Bm7♭5':  { frets: ['x', 2, 3, 2, 3, 'x'], fingers: [null, 1, 3, 2, 4, null], base: 1 },
+    'Asus2':  { frets: ['x', 0, 2, 2, 0, 0], fingers: [null, 0, 1, 2, 0, 0], base: 1 },
+    'Dsus2':  { frets: ['x', 'x', 0, 2, 3, 0], fingers: [null, null, 0, 1, 3, 0], base: 1 },
+    'Esus2':  { frets: [0, 2, 4, 4, 0, 0], fingers: [0, 1, 3, 4, 0, 0], base: 1 },
+    'Asus4':  { frets: ['x', 0, 2, 2, 3, 0], fingers: [null, 0, 1, 2, 3, 0], base: 1 },
+    'Dsus4':  { frets: ['x', 'x', 0, 2, 3, 3], fingers: [null, null, 0, 1, 2, 3], base: 1 },
+    'Esus4':  { frets: [0, 2, 2, 2, 0, 0], fingers: [0, 2, 3, 4, 0, 0], base: 1 },
+    'E5':     { frets: [0, 2, 2, 'x', 'x', 'x'], fingers: [0, 1, 2, null, null, null], base: 1 },
+    'A5':     { frets: ['x', 0, 2, 2, 'x', 'x'], fingers: [null, 0, 1, 2, null, null], base: 1 },
+    'D5':     { frets: ['x', 'x', 0, 2, 3, 'x'], fingers: [null, null, 0, 1, 3, null], base: 1 },
+    'G5':     { frets: [3, 5, 5, 'x', 'x', 'x'], fingers: [1, 3, 4, null, null, null], base: 1 },
+    'C5':     { frets: ['x', 3, 5, 5, 'x', 'x'], fingers: [null, 1, 3, 4, null, null], base: 1 },
+  };
+
+  // 可移动横按指型:rel 为相对品位(1=横按品),绝对品 = rel + base - 1
+  const BARRE_SHAPES = {
+    E: {
+      '':   { rel: [1, 3, 3, 2, 1, 1], fingers: [1, 3, 4, 2, 1, 1] },
+      'm':  { rel: [1, 3, 3, 1, 1, 1], fingers: [1, 3, 4, 1, 1, 1] },
+      '7':  { rel: [1, 3, 1, 2, 1, 1], fingers: [1, 3, 1, 2, 1, 1] },
+      'm7': { rel: [1, 3, 1, 1, 1, 1], fingers: [1, 3, 1, 1, 1, 1] },
+    },
+    A: {
+      '':   { rel: ['x', 1, 3, 3, 3, 1], fingers: [null, 1, 3, 3, 3, 1] },
+      'm':  { rel: ['x', 1, 3, 3, 2, 1], fingers: [null, 1, 3, 4, 2, 1] },
+      '7':  { rel: ['x', 1, 3, 1, 3, 1], fingers: [null, 1, 3, 1, 2, 1] },
+      'm7': { rel: ['x', 1, 3, 1, 2, 1], fingers: [null, 1, 3, 1, 2, 1] },
+    },
+  };
+
+  function chordShape(root, symbol) {
+    const hit = CHORD_SHAPES[root + symbol];
+    if (hit) return hit;
+    if (!['', 'm', '7', 'm7'].includes(symbol) || !NOTE_NAMES.includes(root)) return null;
+    const eBase = (noteIndex(root) - noteIndex('E') + 12) % 12; // 根音在 6 弦的品位
+    const aBase = (noteIndex(root) - noteIndex('A') + 12) % 12; // 根音在 5 弦的品位
+    const cands = [];
+    if (eBase >= 1 && eBase <= 12) cands.push({ form: 'E', base: eBase });
+    if (aBase >= 1 && aBase <= 12) cands.push({ form: 'A', base: aBase });
+    if (!cands.length) return null;
+    cands.sort((x, y) => x.base - y.base || (x.form === 'E' ? -1 : 1));
+    const { form, base } = cands[0];
+    const shape = BARRE_SHAPES[form][symbol];
+    return {
+      frets: shape.rel.map(v => v === 'x' ? 'x' : v + base - 1),
+      fingers: shape.fingers,
+      base,
+    };
+  }
+
   function candidatePositions(filters) {
     const pool = filters.pool === 'all' ? NOTE_NAMES : NATURAL_NOTES;
     const out = [];
@@ -83,7 +159,7 @@ const Music = (() => {
     return { note, targetStrings, targets, allPositions };
   }
 
-  return { NOTE_NAMES, NATURAL_NOTES, KEYS, STRING_OPEN_NOTE, noteIndex, pitchName, midiNote, frequency, degreeLabel, CHORD_TYPES, chordNotes, candidatePositions, generateGuessNote, generateFindNote };
+  return { NOTE_NAMES, NATURAL_NOTES, KEYS, STRING_OPEN_NOTE, noteIndex, pitchName, midiNote, frequency, degreeLabel, CHORD_TYPES, chordNotes, CHORD_SHAPES, BARRE_SHAPES, chordShape, candidatePositions, generateGuessNote, generateFindNote };
 })();
 
 if (typeof module !== 'undefined' && module.exports) module.exports = Music;

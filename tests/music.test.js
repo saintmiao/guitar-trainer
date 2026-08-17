@@ -155,4 +155,49 @@ test('chordNotes: 非法输入返回 null', () => {
   assert.strictEqual(Music.chordNotes('C', 'x9'), null);
 });
 
+// ---- 和弦按法数据 ----
+function shapeNotes(frets) {
+  // frets: 6弦→1弦,'x'=不弹
+  return frets.map((v, i) => v === 'x' ? null : Music.pitchName(6 - i, v)).filter(Boolean);
+}
+
+test('CHORD_SHAPES: 每个按法发音 ⊆ 构成音且含根音', () => {
+  for (const [name, shape] of Object.entries(Music.CHORD_SHAPES)) {
+    assert.strictEqual(shape.frets.length, 6, name);
+    assert.strictEqual(shape.fingers.length, 6, name);
+    // 解析根音/类型:endsWith 某 symbol 且剩余部分是合法音名(空 symbol 最先匹配但会被音名校验挡掉)
+    const t = Music.CHORD_TYPES.find(t => name.endsWith(t.symbol) && Music.NOTE_NAMES.includes(name.slice(0, name.length - t.symbol.length)));
+    assert.ok(t, name + ' 无法解析根音/类型');
+    const root = name.slice(0, name.length - t.symbol.length);
+    const tones = Music.chordNotes(root, t.symbol);
+    const sounded = shapeNotes(shape.frets);
+    for (const n of sounded) assert.ok(tones.includes(n), name + ' 出现构成音外音 ' + n);
+    assert.ok(sounded.includes(root), name + ' 缺根音');
+  }
+});
+
+test('BARRE_SHAPES: base=1 时发音 ⊆ 构成音且含根音', () => {
+  const roots = { E: 'F', A: 'A#' }; // E型 base1 根音=6弦1品=F;A型 base1 根音=5弦1品=A#
+  for (const [form, bySymbol] of Object.entries(Music.BARRE_SHAPES)) {
+    for (const [symbol, shape] of Object.entries(bySymbol)) {
+      const tones = Music.chordNotes(roots[form], symbol);
+      const sounded = shapeNotes(shape.rel); // base=1 时绝对品=相对品
+      for (const n of sounded) assert.ok(tones.includes(n), form + '/' + symbol + ' 出现构成音外音 ' + n);
+      assert.ok(sounded.includes(roots[form]), form + '/' + symbol + ' 缺根音');
+    }
+  }
+});
+
+test('chordShape: 手工表 / 横按平移 / 回退', () => {
+  assert.deepStrictEqual(Music.chordShape('C', ''), Music.CHORD_SHAPES['C']);
+  const fsharp = Music.chordShape('F#', '');
+  assert.strictEqual(fsharp.base, 2); // F# 在 6弦2品 → E型 base2
+  assert.deepStrictEqual(fsharp.frets, [2, 4, 4, 3, 2, 2]);
+  assert.deepStrictEqual(Music.chordShape('D', 'm7'), Music.CHORD_SHAPES['Dm7']);
+  assert.strictEqual(Music.chordShape('C', 'aug'), null); // 无按法 → 回退
+  const csharpm = Music.chordShape('C#', 'm');
+  assert.strictEqual(csharpm.base, 4); // C# 在 6弦9品(E型)/5弦4品(A型),取较低把位 → A型 base4
+  assert.deepStrictEqual(csharpm.frets, ['x', 4, 6, 6, 5, 4]);
+});
+
 console.log(`\n${passed} tests passed`);
