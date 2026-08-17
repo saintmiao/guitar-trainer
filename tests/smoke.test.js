@@ -330,26 +330,23 @@ test('interval→reference: 切回指板模式后 board-wrap 无残留 iv-grid',
   assert.ok(wrap.children.some(c => c.id === 'fretboard'));
 });
 
-// ---- 和弦图: 有图出 SVG,无图回退全板 ----
-test('chord: C 有按法图,content 出 SVG;切全板', () => {
+// ---- 和弦图: 有图时图在上全板在下,无图只有全板 ----
+test('chord: C 有按法图,content 出 SVG + 全板', () => {
   state.mode = 'chord';
   modes.chord.root = 'C';
   modes.chord.symbol = '';
-  modes.chord.showAll = false;
   const el = makeEl();
   modes.chord.content(el);
   assert.strictEqual(el.children[0].className, 'chord-diagram');
   assert.ok(el.children[0].innerHTML.includes('<svg'));
-  assert.strictEqual(el.children[1].textContent, '在全板查看构成音');
-  el.children[1].onclick(); // 切到全板(内部走 render,不报错即可)
-  assert.strictEqual(modes.chord.showAll, true);
+  assert.strictEqual(el.children[1].id, 'fretboard');
+  assert.strictEqual(el.children.length, 2);
 });
 
-test('chord: aug 无按法,回退全板且无切换链接', () => {
+test('chord: aug 无按法,只有全板', () => {
   state.mode = 'chord';
   modes.chord.root = 'C';
   modes.chord.symbol = 'aug';
-  modes.chord.showAll = false;
   const wrap = byId('board-wrap'); // content 内会调 renderFretboard,需挂在已注册根下
   wrap.innerHTML = '';
   modes.chord.content(wrap);
@@ -357,21 +354,33 @@ test('chord: aug 无按法,回退全板且无切换链接', () => {
   assert.strictEqual(wrap.children.length, 1);
 });
 
-// ---- 和弦全板视图切走: 不残留「返回和弦图」链接 ----
-test('chord→reference: 全板视图切走后 board-wrap 只剩 fretboard', () => {
+// ---- 和弦模式切走: 不残留和弦图 ----
+test('chord→reference: 切走后 board-wrap 只剩 fretboard', () => {
   const render = vm.runInContext('render', sandbox);
   state.mode = 'chord';
   modes.chord.root = 'C';
   modes.chord.symbol = '';
-  modes.chord.showAll = true;
-  render(); // 全板视图: #fretboard + .board-toggle 同在 wrap 下
+  render(); // wrap 下有 .chord-diagram + #fretboard
   state.mode = 'reference';
   modes.reference.start();
   render();
   const wrap = byId('board-wrap');
-  assert.ok(!wrap.children.some(c => (c.className || '').includes('board-toggle')), '切换链接不应残留');
+  assert.ok(!wrap.children.some(c => (c.className || '').includes('chord-diagram')), '和弦图不应残留');
   assert.strictEqual(wrap.children.filter(c => c.id === 'fretboard').length, 1);
-  modes.chord.showAll = false;
+});
+
+// ---- 构成音公式跟在类型下拉后面 ----
+test('chord: 构成音公式在类型组内同行显示', () => {
+  state.mode = 'chord';
+  modes.chord.root = 'C';
+  modes.chord.symbol = '';
+  const el = makeEl();
+  modes.chord.questionEl(el);
+  const typeGroup = el.children[1];
+  assert.strictEqual(typeGroup.children[0].textContent, '类型');
+  const formula = typeGroup.children[typeGroup.children.length - 1];
+  assert.strictEqual(formula.className, 'hint');
+  assert.strictEqual(formula.textContent, 'C = C E G');
 });
 
 console.log(`\n${passed} smoke tests passed`);
