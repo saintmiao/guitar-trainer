@@ -128,4 +128,28 @@ test('rng 注入: 确定性出题', () => {
   assert.deepStrictEqual(Music.generateFindNote(filters, seq()), Music.generateFindNote(filters, seq()));
 });
 
+test('CHORD_TYPES: 11 种类型,音程表合法', () => {
+  assert.strictEqual(Music.CHORD_TYPES.length, 11);
+  for (const t of Music.CHORD_TYPES) {
+    assert.strictEqual(t.intervals[0], 0);
+    assert.ok(t.intervals.every((v, i) => i === 0 || v > t.intervals[i - 1]), t.symbol + ' 音程应递增');
+  }
+});
+
+test('chordNotes: 各类和弦构成音', () => {
+  assert.deepStrictEqual(Music.chordNotes('C', ''), ['C', 'E', 'G']);
+  assert.deepStrictEqual(Music.chordNotes('A', 'm'), ['A', 'C', 'E']);
+  assert.deepStrictEqual(Music.chordNotes('G', '5'), ['G', 'D']);
+  assert.deepStrictEqual(Music.chordNotes('A', 'm7'), ['A', 'C', 'E', 'G']);
+  assert.deepStrictEqual(Music.chordNotes('C', 'maj7'), ['C', 'E', 'G', 'B']);
+  assert.deepStrictEqual(Music.chordNotes('C', '7'), ['C', 'E', 'G', 'A#']);
+  assert.deepStrictEqual(Music.chordNotes('B', 'dim'), ['B', 'D', 'F']);
+  assert.deepStrictEqual(Music.chordNotes('D', 'sus4'), ['D', 'G', 'A']);
+});
+
+test('chordNotes: 非法输入返回 null', () => {
+  assert.strictEqual(Music.chordNotes('H', ''), null);
+  assert.strictEqual(Music.chordNotes('C', 'x9'), null);
+});
+
 console.log(`\n${passed} tests passed`);

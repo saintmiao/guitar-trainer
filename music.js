@@ -26,6 +26,27 @@ const Music = (() => {
     return DEGREE_LABELS[diff];
   }
 
+  const CHORD_TYPES = [
+    { symbol: '', name: '大三', intervals: [0, 4, 7] },
+    { symbol: 'm', name: '小三', intervals: [0, 3, 7] },
+    { symbol: '5', name: '五和弦', intervals: [0, 7] },
+    { symbol: 'aug', name: '增三', intervals: [0, 4, 8] },
+    { symbol: 'dim', name: '减三', intervals: [0, 3, 6] },
+    { symbol: '7', name: '属七', intervals: [0, 4, 7, 10] },
+    { symbol: 'maj7', name: '大七', intervals: [0, 4, 7, 11] },
+    { symbol: 'm7', name: '小七', intervals: [0, 3, 7, 10] },
+    { symbol: 'm7♭5', name: '半减七', intervals: [0, 3, 6, 10] },
+    { symbol: 'sus2', name: '挂二', intervals: [0, 2, 7] },
+    { symbol: 'sus4', name: '挂四', intervals: [0, 5, 7] },
+  ];
+
+  function chordNotes(root, symbol) {
+    const type = CHORD_TYPES.find(t => t.symbol === symbol);
+    if (!type || !NOTE_NAMES.includes(root)) return null;
+    const r = noteIndex(root);
+    return type.intervals.map(i => NOTE_NAMES[(r + i) % 12]);
+  }
+
   function candidatePositions(filters) {
     const pool = filters.pool === 'all' ? NOTE_NAMES : NATURAL_NOTES;
     const out = [];
@@ -62,7 +83,7 @@ const Music = (() => {
     return { note, targetStrings, targets, allPositions };
   }
 
-  return { NOTE_NAMES, NATURAL_NOTES, KEYS, STRING_OPEN_NOTE, noteIndex, pitchName, midiNote, frequency, degreeLabel, candidatePositions, generateGuessNote, generateFindNote };
+  return { NOTE_NAMES, NATURAL_NOTES, KEYS, STRING_OPEN_NOTE, noteIndex, pitchName, midiNote, frequency, degreeLabel, CHORD_TYPES, chordNotes, candidatePositions, generateGuessNote, generateFindNote };
 })();
 
 if (typeof module !== 'undefined' && module.exports) module.exports = Music;
