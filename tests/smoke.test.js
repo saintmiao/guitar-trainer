@@ -345,23 +345,28 @@ test('chord: C 出 3 张带标注的按法图 + 全板', () => {
   assert.strictEqual(el.children[1].id, 'fretboard');
 });
 
-// ---- 糖果色点亮: 点构成音全板同名音点亮,再点取消 ----
-test('chord: 点 E 全板 E 糖果色,再点取消;非构成音不点亮', () => {
+// ---- 按法点亮: 点的音属于哪张图,就点亮那张图的全板位置 ----
+test('chord: 点 3弦2品 点亮开放 D 的四个位置,再点取消', () => {
   state.mode = 'chord';
-  modes.chord.root = 'C';
+  modes.chord.root = 'D';
   modes.chord.symbol = '';
   modes.chord.picked = null;
-  modes.chord.onCellClick(1, 0); // 1弦空弦 = E
-  assert.strictEqual(modes.chord.picked, 'E');
-  assert.strictEqual(modes.chord.cellClass(4, 2), 'hl picked'); // 4弦2品 = E
-  assert.strictEqual(modes.chord.cellClass(5, 3), 'root'); // C 不受点亮影响
-  assert.strictEqual(modes.chord.cellClass(1, 1), ''); // F 不是构成音
-  modes.chord.onCellClick(4, 2); // 再点 E → 取消
+  modes.chord.onCellClick(3, 2); // 3弦2品 A,属于开放按法
+  assert.strictEqual(modes.chord.picked, 0);
+  assert.strictEqual(modes.chord.cellClass(1, 2), 'hl picked'); // 1弦2品 F#
+  assert.strictEqual(modes.chord.cellClass(4, 0), 'root picked'); // 4弦空弦 D
+  assert.strictEqual(modes.chord.cellClass(2, 3), 'root picked'); // 2弦3品 D
+  assert.strictEqual(modes.chord.cellClass(5, 5), 'root'); // 5弦5品 D 属于 A 型横按,不亮
+  assert.strictEqual(modes.chord.cellClass(6, 2), 'hl'); // 6弦2品 F# 是构成音但不属于开放按法,不亮
+  const el = makeEl();
+  modes.chord.content(el);
+  assert.ok(el.children[0].children[0].className.includes('active'), '对应按法图应有 active 框');
+  modes.chord.onCellClick(3, 2); // 再点同一张图的位置 → 取消
   assert.strictEqual(modes.chord.picked, null);
-  assert.strictEqual(modes.chord.cellClass(4, 2), 'hl');
-  modes.chord.onCellClick(1, 1); // F 非构成音,不点亮
+  assert.strictEqual(modes.chord.cellClass(1, 2), 'hl');
+  modes.chord.onCellClick(6, 2); // 6弦2品 F# 不属于任何按法图,只发音不点亮
   assert.strictEqual(modes.chord.picked, null);
-  modes.chord.picked = 'E';
+  modes.chord.picked = 1;
   modes.chord.start(); // 重新开始/切模式清除点亮
   assert.strictEqual(modes.chord.picked, null);
 });

@@ -109,9 +109,11 @@
   .iv-meta { font-size: 12px; color: #6b655d; margin-top: 4px; }
   .iv-feel { font-size: 12px; color: var(--muted); margin-top: 2px; }
   .chord-diagram { display: flex; justify-content: center; cursor: pointer; }
-  .chord-picker { display: flex; gap: 18px; justify-content: center; align-items: center; flex-wrap: wrap; }
-  .chord-diagrams { display: flex; gap: 20px; flex-wrap: wrap; justify-content: center; margin-bottom: 14px; }
-  .chord-tag { text-align: center; font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .chord-picker { display: flex; gap: 18px; justify-content: flex-start; align-items: center; flex-wrap: wrap; margin-left: 22px; } /* 与控制条/指板的左边距(20+18)对齐 */
+  .chord-diagrams { display: flex; gap: 20px; flex-wrap: wrap; justify-content: flex-start; margin-bottom: 14px; }
+  .chord-card { padding: 4px 6px 2px; border-radius: 12px; }
+  .chord-card.active { outline: 2.5px solid #FF8FB8; }
+  .chord-tag { text-align: center; font-size: 12px; color: var(--muted); }
 </style>
 </head>
 <body>
@@ -444,7 +446,7 @@
 
   // shape.frets: 6弦→1弦
   function chordDiagramEl(shape) {
-    const L = 30, T = 34, SW = 26, FH = 36, W = 180, H = 205;
+    const L = 30, T = 34, SW = 26, FH = 36, W = 180, H = 188;
     const X = i => L + i * SW;
     let s = `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">`;
     for (let i = 0; i < 6; i++) s += `<line x1="${X(i)}" y1="${T}" x2="${X(i)}" y2="${T + 4 * FH}" stroke="#1A1A1A" stroke-width="1.5"/>`;
@@ -640,7 +642,7 @@
     board: false,
     root: 'C',
     symbol: '',
-    picked: null, // 全板上被点亮的构成音(同名音全部糖果色)
+    picked: null, // 被点亮的按法图下标:点中的音属于哪张图,就把那张图的位置全板点亮
     start() { this.picked = null; setMessage('', ''); },
     questionEl(el) {
       el.innerHTML = '';
@@ -657,6 +659,7 @@
     },
     chordName() { return this.root + this.symbol; },
     notes() { return Music.chordNotes(this.root, this.symbol); },
+    shapes() { return Music.chordShapes(this.root, this.symbol); },
     label(s, f) {
       const note = Music.pitchName(s, f);
       return this.notes().includes(note) ? cellLabel(s, f) : '';
@@ -665,27 +668,29 @@
       const note = Music.pitchName(s, f);
       if (!this.notes().includes(note)) return '';
       const base = note === this.root ? 'root' : 'hl';
-      return note === this.picked ? base + ' picked' : base;
+      const shape = this.shapes()[this.picked];
+      return shape && shape.frets[6 - s] === f ? base + ' picked' : base;
     },
     onCellClick(s, f) {
       playNote(s, f);
-      const note = Music.pitchName(s, f);
-      if (this.notes().includes(note)) this.picked = this.picked === note ? null : note;
+      const idx = this.shapes().findIndex(sh => sh.frets[6 - s] === f); // 同一位置属于多张图时取把位最低的
+      if (idx !== -1) this.picked = this.picked === idx ? null : idx;
     },
     content(el) {
-      const shapes = Music.chordShapes(this.root, this.symbol);
+      const shapes = this.shapes();
       if (shapes.length) { // 按法图横排在上(每张带标注),全板在下
         const row = document.createElement('div');
         row.className = 'chord-diagrams';
-        for (const shape of shapes) {
+        shapes.forEach((shape, i) => {
           const card = document.createElement('div');
+          card.className = 'chord-card' + (this.picked === i ? ' active' : '');
           card.appendChild(chordDiagramEl(shape));
           const tag = document.createElement('div');
           tag.className = 'chord-tag';
           tag.textContent = shape.tag;
           card.appendChild(tag);
           row.appendChild(card);
-        }
+        });
         el.appendChild(row);
       }
       const fb = document.createElement('div');
