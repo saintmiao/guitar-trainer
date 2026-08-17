@@ -63,6 +63,7 @@
   }
   .fb-cell.open { background: #E7E0D6; }
   .fb-cell.hl { background: var(--yellow); outline: 2px solid var(--ink); outline-offset: -2px; }
+  .fb-cell.root { background: var(--ink); color: #fff; }
   .fb-cell.correct { background: var(--green); }
   .fb-cell.wrong { background: var(--red); }
   .fb-cell.reveal { outline: 2.5px dashed var(--gold); outline-offset: -2.5px; }
@@ -342,7 +343,9 @@
     renderControls();
     renderStats();
     const m = currentMode();
-    document.getElementById('question').innerHTML = (m.questionHTML && m.questionHTML()) || '';
+    const qEl = document.getElementById('question');
+    if (m.questionEl) m.questionEl(qEl);
+    else qEl.innerHTML = (m.questionHTML && m.questionHTML()) || '';
     renderFretboard();
     const ans = document.getElementById('answers');
     ans.innerHTML = '';
@@ -552,6 +555,36 @@
       b.onclick = () => { this.start(); render(); };
       container.appendChild(b);
     },
+  };
+
+  // ---------- 模式: 和弦字典 ----------
+  modes.chord = {
+    name: '和弦字典',
+    group: 'tools',
+    root: 'C',
+    symbol: '',
+    start() { setMessage('', ''); },
+    questionEl(el) {
+      el.innerHTML = '';
+      el.appendChild(selectGroup('根音', Music.NOTE_NAMES.map(n => [n, n]), this.root, v => { this.root = v; render(); }));
+      el.appendChild(selectGroup('类型', Music.CHORD_TYPES.map(t => [t.symbol, (this.root + t.symbol) + ' ' + t.name]), this.symbol, v => { this.symbol = v; render(); }));
+      const formula = document.createElement('div');
+      formula.className = 'hint';
+      formula.textContent = this.chordName() + ' = ' + this.notes().join(' ');
+      el.appendChild(formula);
+    },
+    chordName() { return this.root + this.symbol; },
+    notes() { return Music.chordNotes(this.root, this.symbol); },
+    label(s, f) {
+      const note = Music.pitchName(s, f);
+      return this.notes().includes(note) ? cellLabel(s, f) : '';
+    },
+    cellClass(s, f) {
+      const note = Music.pitchName(s, f);
+      if (!this.notes().includes(note)) return '';
+      return note === this.root ? 'root' : 'hl';
+    },
+    onCellClick(s, f) { playNote(s, f); },
   };
 
   // ---------- 启动 ----------
