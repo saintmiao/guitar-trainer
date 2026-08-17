@@ -651,7 +651,7 @@
       for (const iv of INTERVALS) {
         const card = document.createElement('div');
         card.className = 'iv-card';
-        card.innerHTML = `<div class="iv-name">${iv.name}</div><div class="iv-meta">${iv.semis} 半音 · ${iv.example}</div><div class="iv-feel">${iv.feel}</div>`;
+        card.innerHTML = `<div class="iv-name">${iv.name}</div><div class="iv-meta">${iv.semis} 半音${iv.sub ? ' · ' + iv.sub : ''} · ${iv.example}</div><div class="iv-feel">${iv.feel}</div>`;
         card.onclick = () => {
           playFreq(MIDI_C4_FREQ);
           playFreq(MIDI_C4_FREQ * Math.pow(2, iv.semis / 12), 0.55);
