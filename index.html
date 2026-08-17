@@ -35,6 +35,13 @@
     color: var(--ink); cursor: pointer; font-size: 14px; font-weight: 500;
   }
   .tab.active { background: var(--ink); color: #fff; }
+  #nav { display: flex; flex-direction: column; gap: 8px; margin: 14px 22px 0; }
+  .nav-row { display: flex; gap: 8px; flex-wrap: wrap; }
+  .subtab {
+    padding: 5px 14px; border-radius: 999px; border: 1.5px solid var(--chip);
+    background: #fff; color: var(--ink); cursor: pointer; font-size: 13px; font-weight: 600;
+  }
+  .subtab.active { background: var(--ink); border-color: var(--ink); color: #fff; }
   select, input[type=number] {
     background: #fff; color: var(--ink); border: 1.5px solid var(--chip);
     border-radius: 10px; padding: 5px 10px; font-size: 13px;
@@ -95,6 +102,7 @@
 </head>
 <body>
   <div id="brand"><img src="logo.png" alt="指板 logo"><span>吉他指板练习</span></div>
+  <div id="nav"></div>
   <div id="controls"></div>
   <div id="stats"></div>
   <div id="question"></div>
@@ -117,6 +125,42 @@
   // 模式注册表: id -> { name, start(), questionHTML(), label(s,f), cellClass(s,f), onCellClick(s,f), answerPad(container) }
   // 新增练习模式 = 在这里注册一个新对象,主框架不用改
   const modes = {};
+
+  const GROUPS = [
+    { id: 'quiz', name: '记忆练习' },
+    { id: 'tools', name: '实战工具' },
+    { id: 'theory', name: '乐理百科' },
+  ];
+
+  function renderNav() {
+    const nav = document.getElementById('nav');
+    nav.innerHTML = '';
+    const cur = currentMode();
+    const g1 = document.createElement('div'); g1.className = 'nav-row';
+    for (const g of GROUPS) {
+      const b = document.createElement('button');
+      b.className = 'tab' + (cur.group === g.id ? ' active' : '');
+      b.textContent = g.name;
+      b.onclick = () => {
+        if (cur.group === g.id) return;
+        const first = Object.values(modes).find(m => m.group === g.id);
+        state.mode = Object.keys(modes).find(k => modes[k] === first);
+        saveSettings(); currentMode().start(); render();
+      };
+      g1.appendChild(b);
+    }
+    const g2 = document.createElement('div'); g2.className = 'nav-row';
+    for (const [id, m] of Object.entries(modes)) {
+      if (m.group !== cur.group) continue;
+      const b = document.createElement('button');
+      b.className = 'subtab' + (state.mode === id ? ' active' : '');
+      b.textContent = m.name;
+      b.onclick = () => { if (state.mode === id) return; state.mode = id; saveSettings(); modes[id].start(); render(); };
+      g2.appendChild(b);
+    }
+    nav.appendChild(g1);
+    nav.appendChild(g2);
+  }
 
   function currentMode() { return modes[state.mode]; }
 
@@ -216,15 +260,6 @@
   function renderControls() {
     const c = document.getElementById('controls');
     c.innerHTML = '';
-    const tabs = document.createElement('div'); tabs.className = 'group';
-    for (const [id, m] of Object.entries(modes)) {
-      const b = document.createElement('button');
-      b.className = 'tab' + (state.mode === id ? ' active' : '');
-      b.textContent = m.name;
-      b.onclick = () => { state.mode = id; saveSettings(); modes[id].start(); render(); };
-      tabs.appendChild(b);
-    }
-    c.appendChild(tabs);
     c.appendChild(selectGroup('显示', [['note', '音名'], ['degree', '简谱'], ['solfege', '唱名']], state.display, v => { state.display = v; saveSettings(); render(); }));
     c.appendChild(selectGroup('调', Music.KEYS.map(k => [k, k + ' 大调']), state.key, v => { state.key = v; saveSettings(); render(); }));
     c.appendChild(selectGroup('品数', [[12, '12'], [15, '15'], [24, '24']], state.fretCount, v => {
@@ -302,6 +337,7 @@
   }
 
   function render() {
+    renderNav();
     renderControls();
     renderStats();
     const m = currentMode();
@@ -373,6 +409,7 @@
   // ---------- 模式: 对照表 ----------
   modes.reference = {
     name: '对照表',
+    group: 'tools',
     start() { setMessage('', ''); },
     questionHTML() {
       return '<span class="hint">点击任意格子听音 · 全指板音名一览</span>';
@@ -385,6 +422,7 @@
   // ---------- 模式: 猜音 ----------
   modes.guess = {
     name: '猜音',
+    group: 'quiz',
     start() {
       state.question = Music.generateGuessNote(state.filters);
       this.generation = (this.generation || 0) + 1; // AMENDMENT: 世代令牌,防止过期 setTimeout 跳题
@@ -441,6 +479,7 @@
   // ---------- 模式: 找位置 ----------
   modes.find = {
     name: '找位置',
+    group: 'quiz',
     start() {
       state.question = Music.generateFindNote(state.filters);
       this.found = [];
