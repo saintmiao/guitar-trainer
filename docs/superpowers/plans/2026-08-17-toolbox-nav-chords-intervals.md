@@ -89,7 +89,7 @@ function chordNotes(root, symbol) {
 - [ ] **Step 3: 跑测试**
 
 Run: `node tests/music.test.js`
-Expected: 26 tests passed(16 旧 + 3 新;若数量不对看输出)
+Expected: 19 tests passed(16 旧 + 3 新;若数量不对看输出)
 
 - [ ] **Step 4: Commit**
 
