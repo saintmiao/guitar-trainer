@@ -118,13 +118,10 @@
   .c5-min.on { color: #fff; }
   .c5-sec { font-size: 12px; color: var(--muted); margin: 10px 0 6px; }
   .c5-center { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); font-size: 12px; color: var(--muted); pointer-events: none; }
-  .c5-scale { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin: 2px 0 12px; }
-  .c5-deg { text-align: center; padding: 7px 0 6px; border-radius: 8px; background: #fff; border: 1.5px solid var(--chip); cursor: pointer; transition: all .12s; }
-  .c5-deg:hover { border-color: var(--ink); }
-  .c5-deg b { display: block; font-size: 15px; }
-  .c5-deg span { font-size: 11px; color: var(--muted); }
-  .c5-deg.acc { background: #FBF3E0; border-color: var(--gold); }
-  .c5-deg.acc b { color: #B87700; }
+  .c5-chip span { font-size: 11px; font-weight: 400; color: var(--muted); margin-right: 4px; }
+  .c5-chip.acc { background: #FBF3E0; border-color: var(--gold); color: #B87700; }
+  .c5-chip.acc span { color: #D19A26; }
+  .c5-stagecol { flex: 0 1 360px; min-width: 300px; }
   .c5-intro p { margin: 6px 0; font-size: 13px; line-height: 1.7; color: var(--muted); }
   .c5-intro b { color: var(--ink); }
   .iv-cols { display: flex; gap: 24px; flex-wrap: wrap; align-items: flex-start; }
@@ -1192,8 +1189,7 @@
       center.className = 'c5-center';
       center.textContent = '五度圈';
       stage.appendChild(center);
-      el.appendChild(stage);
-      // 详情: 调号 + 音阶构成音 + 顺阶三和弦 + 切换全局调
+      // 详情: 调号 + 音阶构成音 + 顺阶三和弦
       const isMin = this.minor;
       const minRoot = Music.relativeMinor(this.sel).slice(0, -1); // 关系小调主音,如 'A'
       const sig = Music.KEY_SIGNATURES[this.sel];
@@ -1214,15 +1210,15 @@
         d.textContent = t;
         box.appendChild(d);
       };
-      // 音阶构成音: 7 格,上级数下音名,升降音高亮,点击试听
-      secLabel(isMin ? '自然小调音阶 · 点击试听' : '大调音阶 · 点击试听');
+      // 音阶构成音: 与和弦同款小按钮,级数+音名,升降音金色,点击试听
+      secLabel((isMin ? '自然小调音阶' : '大调音阶') + ' · 点击试听 · 金色为升降音');
       const scaleBox = document.createElement('div');
-      scaleBox.className = 'c5-scale';
+      scaleBox.className = 'pick-row';
       const degrees = isMin ? ['1', '2', '♭3', '4', '5', '♭6', '♭7'] : ['1', '2', '3', '4', '5', '6', '7'];
       Music.scaleNotes(isMin ? minRoot : this.sel, isMin ? 'minor' : 'major').forEach((n, i) => {
         const d = document.createElement('button');
-        d.className = 'c5-deg' + (n.includes('#') ? ' acc' : '');
-        d.innerHTML = `<span>${degrees[i]}</span><b>${n}</b>`;
+        d.className = 'pick-btn c5-chip' + (n.includes('#') ? ' acc' : '');
+        d.innerHTML = `<span>${degrees[i]}</span>${n}`;
         d.onclick = () => playFreq(MIDI_C4_FREQ * Math.pow(2, Music.noteIndex(n) / 12));
         scaleBox.appendChild(d);
       });
@@ -1243,7 +1239,18 @@
         chipRow.appendChild(b);
       }
       box.appendChild(chipRow);
-      el.appendChild(box);
+      // 宽屏: 圈在左、详情在右;窄屏自动换行上下排
+      const cols = document.createElement('div');
+      cols.className = 'iv-cols';
+      const stageCol = document.createElement('div');
+      stageCol.className = 'c5-stagecol';
+      stageCol.appendChild(stage);
+      cols.appendChild(stageCol);
+      const detailCol = document.createElement('div');
+      detailCol.className = 'iv-col';
+      detailCol.appendChild(box);
+      cols.appendChild(detailCol);
+      el.appendChild(cols);
       // 五度圈介绍
       const intro = document.createElement('div');
       intro.className = 'iv-deg c5-intro';

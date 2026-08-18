@@ -622,37 +622,40 @@ test('circle: 挂 theory 组,board=false,12 调环 + 大小调详情联动', () 
   assert.strictEqual(m.group, 'theory');
   assert.strictEqual(m.board, false);
   assert.strictEqual(m.controls, false);
-  m.sel = 'C';
+  m.sel = 'C'; m.minor = false;
   const el = makeEl();
   m.content(el);
-  const stage = el.children[0];
+  // 左右结构: [圈列, 详情列] + 介绍
+  const cols = el.children[0];
+  const stage = cols.children[0].children[0];
   assert.strictEqual(stage.children.length, 25); // 12 大调 + 12 关系小调 + 中心字
   assert.strictEqual(stage.children[0].textContent, 'C');
   assert.strictEqual(stage.children[12].textContent, 'Am'); // 内圈首个 = C 的关系小调
   // 点 G(外圈第 2 个)
   stage.children[1].onclick();
   assert.strictEqual(m.sel, 'G');
+  assert.strictEqual(m.minor, false);
   const el2 = makeEl();
   m.content(el2);
-  const detail = el2.children[1];
+  const detail = el2.children[0].children[1].children[0];
   assert.ok(detail.children[0].textContent.includes('G 大调'));
   assert.ok(detail.children[0].textContent.includes('1 个升号'));
   assert.ok(detail.children[0].textContent.includes('Em'));
-  assert.strictEqual(detail.children[1].textContent, '大调音阶 · 点击试听');
-  // 音阶构成: 7 格,G 大调的 F# 标 acc
+  assert.ok(detail.children[1].textContent.includes('大调音阶'));
+  // 音阶构成: 与和弦同款小按钮,G 大调的 F# 标 acc
   const scaleBox = detail.children[2];
   assert.strictEqual(scaleBox.children.length, 7);
   assert.ok(scaleBox.children[6].innerHTML.includes('F#'));
   assert.ok(scaleBox.children[6].className.includes('acc'));
   assert.ok(!scaleBox.children[0].className.includes('acc'));
-  assert.strictEqual(detail.children[3].textContent, '顺阶三和弦 · 点击试听');
+  assert.ok(detail.children[3].textContent.includes('顺阶三和弦'));
   const chipRow = detail.children[4];
   assert.strictEqual(chipRow.children.length, 7);
   assert.strictEqual(chipRow.children[0].textContent, 'G');
   assert.strictEqual(chipRow.children[6].textContent, 'F#dim');
   assert.strictEqual(detail.children.length, 5); // 标题 + 2 小标题 + 音阶 + 和弦,无其他按钮
   // 五度圈介绍
-  const intro = el2.children[2];
+  const intro = el2.children[1];
   assert.strictEqual(intro.children[0].textContent, '五度圈是什么');
   assert.strictEqual(intro.children.length, 5); // 标题 + 4 段
   assert.ok(intro.children[2].innerHTML.includes('顺时针'));
@@ -660,15 +663,15 @@ test('circle: 挂 theory 组,board=false,12 调环 + 大小调详情联动', () 
   const el3 = makeEl();
   m.sel = 'C'; m.minor = false;
   m.content(el3);
-  el3.children[0].children[12].onclick(); // 内圈首个 = Am
+  el3.children[0].children[0].children[0].children[12].onclick(); // 内圈首个 = Am
   assert.strictEqual(m.minor, true);
   assert.strictEqual(m.sel, 'C');
   const el4 = makeEl();
   m.content(el4);
-  const d2 = el4.children[1];
+  const d2 = el4.children[0].children[1].children[0];
   assert.ok(d2.children[0].textContent.includes('A 小调'));
   assert.ok(d2.children[0].textContent.includes('关系大调 C'));
-  assert.strictEqual(d2.children[1].textContent, '自然小调音阶 · 点击试听');
+  assert.ok(d2.children[1].textContent.includes('自然小调音阶'));
   const sb2 = d2.children[2];
   assert.strictEqual(sb2.children.length, 7);
   assert.ok(sb2.children[2].innerHTML.includes('♭3'));
