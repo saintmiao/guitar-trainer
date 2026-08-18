@@ -107,6 +107,8 @@
   .iv-row:active { transform: scale(.99); }
   .iv-row b { font-size: 14px; }
   .ch-row { grid-template-columns: 116px 158px 104px 1fr; }
+  .iv-cols { display: flex; gap: 24px; flex-wrap: wrap; align-items: flex-start; }
+  .iv-col { flex: 1 1 470px; min-width: 0; } /* 宽屏左右并排,放不下时换行上下排 */
   .iv-compact { grid-template-columns: 40px 76px 64px 76px 1fr; }
   .iv-compact.grp { border-top: 1px solid #E4DED4; margin-top: 4px; padding-top: 11px; }
   .iv-degcell { font-size: 12px; font-weight: 700; color: var(--muted); }
@@ -812,8 +814,15 @@
         h.textContent = title;
         el.appendChild(h);
       };
+      const cols = document.createElement('div');
+      cols.className = 'iv-cols';
       const chordTable = (title, rows) => {
-        section(title);
+        const sec = document.createElement('div');
+        sec.className = 'iv-col';
+        const h = document.createElement('div');
+        h.className = 'iv-h';
+        h.textContent = title;
+        sec.appendChild(h);
         const box = document.createElement('div');
         box.className = 'iv-deg';
         for (const c of rows) {
@@ -823,10 +832,12 @@
           row.onclick = () => playIntervals(c.intervals);
           box.appendChild(row);
         }
-        el.appendChild(box);
+        sec.appendChild(box);
+        cols.appendChild(sec);
       };
       chordTable('三和弦 · 三度叠加构成', TRIAD_THEORY);
       chordTable('七和弦 · 三和弦 + 七度', SEVENTH_THEORY);
+      el.appendChild(cols);
       // 音程速查: 全部压缩进一张表,度数列仅组首显示,组间细分隔线
       section('音程速查 · 按度数(先根音 C,后上方音)');
       const box = document.createElement('div');

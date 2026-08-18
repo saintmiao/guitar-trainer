@@ -306,23 +306,27 @@ test('interval: board=false 且挂 theory 组', () => {
   assert.strictEqual(modes.interval.group, 'theory');
 });
 
-// ---- 音程表: 和弦构成表在前,音程压缩为单张速查表 ----
-test('interval: 三和弦/七和弦表在前,音程合成一张 14 行速查表', () => {
+// ---- 音程表: 和弦构成表左右两列(窄屏换行),音程单张速查表 ----
+test('interval: 三和弦/七和弦装两列容器,音程 14 行速查表', () => {
   const el = makeEl();
   modes.interval.content(el);
-  const heads = el.children.filter(c => c.className === 'iv-h');
-  assert.strictEqual(heads.length, 3);
-  assert.ok(heads[0].textContent.includes('三和弦'));
-  assert.ok(heads[1].textContent.includes('七和弦'));
-  assert.ok(heads[2].textContent.includes('音程'));
-  const boxes = el.children.filter(c => c.className === 'iv-deg');
-  assert.strictEqual(boxes.length, 3);
-  assert.strictEqual(boxes[0].children.length, 6); // 三和弦 6 行
-  const sev = boxes[1];
+  const cols = el.children[0];
+  assert.strictEqual(cols.className, 'iv-cols');
+  assert.strictEqual(cols.children.length, 2); // 三和弦/七和弦两列
+  const [triSec, sevSec] = cols.children;
+  assert.strictEqual(triSec.className, 'iv-col');
+  assert.ok(triSec.children[0].textContent.includes('三和弦'));
+  assert.strictEqual(triSec.children[1].children.length, 6); // 三和弦 6 行
+  assert.ok(sevSec.children[0].textContent.includes('七和弦'));
+  const sev = sevSec.children[1];
   assert.strictEqual(sev.children.length, 4); // 七和弦 4 行,带构成逻辑
   assert.ok(sev.children[0].innerHTML.includes('大三和弦 + 大七度'));
   assert.ok(sev.children[3].innerHTML.includes('减三和弦 + 小七度'));
-  const ivBox = boxes[2];
+  const ivH = el.children[1];
+  assert.strictEqual(ivH.className, 'iv-h');
+  assert.ok(ivH.textContent.includes('音程'));
+  const ivBox = el.children[2];
+  assert.strictEqual(ivBox.className, 'iv-deg');
   assert.strictEqual(ivBox.children.length, 14); // 13 音程 + 三全音重复一次
   const html = ivBox.children.map(x => x.innerHTML).join('');
   assert.ok(html.includes('增四度'));
