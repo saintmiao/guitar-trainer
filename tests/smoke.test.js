@@ -706,6 +706,31 @@ test('circle: 挂 theory 组,board=false,12 调环 + 大小调详情联动', () 
   assert.ok(st4.children[1].className.includes('rel'));
   assert.ok(d2.children[5].innerHTML.includes('A 小调')); // 图例跟进详情列
   m.minor = false; m.sel = 'C';
+  // 视角开关: 默认固定;轮转模式下选中调转到正上方
+  const el5 = makeEl();
+  m.content(el5);
+  const viewRow = el5.children[0].children[0].children[1];
+  assert.strictEqual(viewRow.children.length, 2);
+  assert.ok(viewRow.children[0].className.includes('on')); // 固定
+  assert.ok(!viewRow.children[1].className.includes('on'));
+  viewRow.children[1].onclick(); // 切轮转
+  assert.strictEqual(m.rotate, true);
+  const el6 = makeEl();
+  m.content(el6);
+  const vr6 = el6.children[0].children[0].children[1];
+  assert.ok(vr6.children[1].className.includes('on'));
+  const st6 = el6.children[0].children[0].children[0];
+  assert.ok(st6.children[0].style.transform.startsWith('rotate(0deg)')); // C 在顶部
+  assert.ok(st6.children[1].style.transform.startsWith('rotate(30deg)')); // selIdx=0 时圈不转
+  st6.children[1].onclick(); // 选 G → 整个圈转, G 到正上方
+  const el7 = makeEl();
+  m.content(el7);
+  const st7 = el7.children[0].children[0].children[0];
+  assert.ok(st7.children[1].style.transform.startsWith('rotate(0deg)')); // 外圈 G
+  assert.ok(st7.children[0].style.transform.startsWith('rotate(-30deg)')); // C 让位
+  assert.ok(st7.children[13].style.transform.startsWith('rotate(0deg)')); // 内圈 Em 跟随
+  assert.ok(st7.children[12].style.transform.startsWith('rotate(-30deg)'));
+  m.rotate = false; m.sel = 'C';
   state.key = 'C';
   state.mode = 'guess';
 });

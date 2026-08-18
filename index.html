@@ -121,6 +121,7 @@
   .c5-min.on { color: #fff; }
   .c5-min.rel { background: #FBF3E0; color: #B87700; box-shadow: 0 0 0 1.5px var(--gold); }
   .c5-legend { font-size: 12px; color: var(--muted); margin: 10px 0 2px; }
+  .c5-viewrow { justify-content: center; margin: -4px 0 6px; }
   .c5-legend b { color: #B87700; font-weight: 600; }
   .c5-sec { font-size: 12px; color: var(--muted); margin: 10px 0 6px; }
   .c5-center { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); font-size: 12px; color: var(--muted); pointer-events: none; }
@@ -1176,6 +1177,7 @@
     controls: false,
     sel: 'C',
     minor: false,
+    rotate: false,
     start() { setMessage('', ''); },
     questionHTML() {
       return '五度圈<div class="hint">顺时针每步上行纯五度、多一个升号 · 外圈大调、内圈关系小调,点击任意调查看</div>';
@@ -1186,9 +1188,10 @@
       // 顺阶三和弦在圈上的位置: 主调前后各一步(+自身)共 3 个点位,外圈=I/IV/V、内圈=vi/ii/iii,vii° 不在圈上
       const selIdx = Music.CIRCLE_FIFTHS.indexOf(this.sel);
       const relSet = new Set([selIdx, (selIdx + 11) % 12, (selIdx + 1) % 12]);
+      const rot = this.rotate ? -selIdx * 30 : 0; // 轮转模式: 选中调恒在正上方
       const nodeClass = (i, on) => 'c5-node' + (on ? ' on' : relSet.has(i) ? ' rel' : ' dim');
       Music.CIRCLE_FIFTHS.forEach((k, i) => {
-        const a = i * 30;
+        const a = i * 30 + rot;
         const b = document.createElement('button');
         b.className = nodeClass(i, k === this.sel && !this.minor);
         b.style.transform = `rotate(${a}deg) translateY(-146px) rotate(${-a}deg)`;
@@ -1197,7 +1200,7 @@
         stage.appendChild(b);
       });
       Music.CIRCLE_FIFTHS.forEach((k, i) => {
-        const a = i * 30;
+        const a = i * 30 + rot;
         const m = document.createElement('button');
         m.className = nodeClass(i, k === this.sel && this.minor).replace('c5-node', 'c5-node c5-min');
         m.style.transform = `rotate(${a}deg) translateY(-96px) rotate(${-a}deg)`;
@@ -1272,6 +1275,17 @@
       const stageCol = document.createElement('div');
       stageCol.className = 'c5-stagecol';
       stageCol.appendChild(stage);
+      // 视角开关: 固定 = C 恒在顶端;轮转 = 选中调恒在正上方
+      const viewRow = document.createElement('div');
+      viewRow.className = 'pick-row c5-viewrow';
+      [['固定', false], ['轮转', true]].forEach(([t, v]) => {
+        const b = document.createElement('button');
+        b.className = 'pick-btn' + (this.rotate === v ? ' on' : '');
+        b.textContent = t;
+        b.onclick = () => { this.rotate = v; render(); };
+        viewRow.appendChild(b);
+      });
+      stageCol.appendChild(viewRow);
       cols.appendChild(stageCol);
       const detailCol = document.createElement('div');
       detailCol.className = 'iv-col';
