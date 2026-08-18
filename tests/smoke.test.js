@@ -459,21 +459,38 @@ test('chord: 点开放按法图点亮全板,点板音可取消', () => {
   assert.strictEqual(modes.chord.picked, null);
 });
 
-// ---- 根音/类型同一行,构成音公式跟在类型下拉后 ----
-test('chord: 选择器一行排布,公式在类型组内', () => {
+// ---- 根音/类型按钮全量铺开,大字公式 ----
+test('chord: 根音 12 按钮 + 类型 11 按钮,当前项高亮,公式独立一行', () => {
   state.mode = 'chord';
   modes.chord.root = 'C';
   modes.chord.symbol = '';
   const el = makeEl();
   modes.chord.questionEl(el);
-  const row = el.children[0];
-  assert.strictEqual(row.className, 'chord-picker');
-  assert.strictEqual(row.children.length, 2, '根音/类型应在同一行容器里');
-  const typeGroup = row.children[1];
-  assert.strictEqual(typeGroup.children[0].textContent, '类型');
-  const formula = typeGroup.children[typeGroup.children.length - 1];
-  assert.strictEqual(formula.className, 'hint');
-  assert.strictEqual(formula.textContent, 'C = C E G');
+  const wrap = el.children[0];
+  assert.strictEqual(wrap.className, 'chord-picker');
+  const [rootRow, typeRow, formula] = wrap.children;
+  assert.strictEqual(rootRow.children[0].textContent, '根音');
+  assert.strictEqual(rootRow.children.length, 13); // label + 12 个根音按钮
+  assert.strictEqual(typeRow.children[0].textContent, '类型');
+  assert.strictEqual(typeRow.children.length, 12); // label + 11 个类型按钮
+  assert.ok(rootRow.children[1].className.includes('on'), '当前根音 C 应高亮');
+  assert.ok(rootRow.children[1].className.includes('root'), '根音按钮应带 root 类(统一宽度)');
+  assert.ok(typeRow.children[1].className.includes('on'), '当前类型大三应高亮');
+  // 排序: 三和弦(大/小/增/减) → 五和弦 → 七和弦 → 挂二 → 挂四
+  const typeLabels = typeRow.children.slice(1).map(b => b.innerHTML.replace(/<[^>]+>/g, ''));
+  assert.deepStrictEqual(typeLabels, ['大三', '小三 m', '增三 aug', '减三 dim', '五和弦 5', '属七 7', '大七 maj7', '小七 m7', '半减七 m7♭5', '挂二 sus2', '挂四 sus4']);
+  assert.strictEqual(formula.className, 'chord-formula');
+  assert.ok(formula.innerHTML.includes('大三'));
+  assert.ok(formula.innerHTML.includes('C E G'));
+  // 点按钮切换根音/类型,点亮状态被清除
+  modes.chord.picked = 0;
+  rootRow.children[5].onclick(); // label=0, C=1 … E=5
+  assert.strictEqual(modes.chord.root, 'E');
+  assert.strictEqual(modes.chord.picked, null);
+  typeRow.children[6].onclick(); // 属七 7
+  assert.strictEqual(modes.chord.symbol, '7');
+  modes.chord.root = 'C';
+  modes.chord.symbol = '';
 });
 
 console.log(`\n${passed} smoke tests passed`);
