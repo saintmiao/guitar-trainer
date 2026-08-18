@@ -268,7 +268,21 @@ const Music = (() => {
     return frets.map((f, i) => ({ index: i + 1, start: f, end: Math.min(f + 4, fretCount), startNote: pitchName(6, f) }));
   }
 
-  return { NOTE_NAMES, NATURAL_NOTES, KEYS, STRING_OPEN_NOTE, noteIndex, pitchName, midiNote, frequency, degreeLabel, CHORD_TYPES, chordNotes, CHORD_SHAPES, BARRE_SHAPES, chordShape, chordShapes, candidatePositions, generateGuessNote, generateFindNote, diatonicChords, SCALES, scaleNotes, scalePositions };
+  // 把位窗口内的音阶序列: 6弦→1弦、品位升序(整体音高递增),供模进练习按序取音
+  function scaleSequence(root, scaleId, pos, strings = [6, 5, 4, 3, 2, 1]) {
+    const notes = scaleNotes(root, scaleId);
+    if (!notes || !pos) return null;
+    const out = [];
+    for (const s of strings) {
+      for (let f = pos.start; f <= pos.end; f++) {
+        const n = pitchName(s, f);
+        if (notes.includes(n)) out.push({ string: s, fret: f, note: n });
+      }
+    }
+    return out;
+  }
+
+  return { NOTE_NAMES, NATURAL_NOTES, KEYS, STRING_OPEN_NOTE, noteIndex, pitchName, midiNote, frequency, degreeLabel, CHORD_TYPES, chordNotes, CHORD_SHAPES, BARRE_SHAPES, chordShape, chordShapes, candidatePositions, generateGuessNote, generateFindNote, diatonicChords, SCALES, scaleNotes, scalePositions, scaleSequence };
 })();
 
 if (typeof module !== 'undefined' && module.exports) module.exports = Music;

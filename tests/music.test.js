@@ -312,4 +312,17 @@ test('scalePositions: 把位窗口按 6 弦起始品编号', () => {
   assert.strictEqual(Music.scalePositions('H', 'major'), null);
 });
 
+test('scaleSequence: 把位窗口内 6弦→1弦取音', () => {
+  const pos = Music.scalePositions('C', 'majorPent', 12)[0]; // 把位1: 0~4品
+  const seq = Music.scaleSequence('C', 'majorPent', pos);
+  assert.deepStrictEqual(seq.map(p => [p.string, p.fret]), [
+    [6, 0], [6, 3], [5, 0], [5, 3], [4, 0], [4, 2],
+    [3, 0], [3, 2], [2, 1], [2, 3], [1, 0], [1, 3],
+  ]);
+  assert.ok(seq.every(p => Music.scaleNotes('C', 'majorPent').includes(p.note)));
+  assert.strictEqual(seq[0].note, 'E');
+  assert.strictEqual(Music.scaleSequence('H', 'major', pos), null);
+  assert.strictEqual(Music.scaleSequence('C', 'major', null), null);
+});
+
 console.log(`\n${passed} tests passed`);

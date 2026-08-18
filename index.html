@@ -800,6 +800,94 @@
     },
   };
 
+  // ---------- 模式: 模进练习 ----------
+  modes.seq = {
+    name: '模进练习',
+    group: 'quiz',
+    scaleId: 'minorPent',
+    pos: 0,
+    size: 3, // 三度模进 3 音一组,四度 4 音一组,每次进一个音
+    idx: 0,
+    start() { this.idx = 0; setMessage('', ''); },
+    positions() { return Music.scalePositions(state.key, this.scaleId, state.fretCount); },
+    sequence() { return Music.scaleSequence(state.key, this.scaleId, this.positions()[this.pos]) || []; },
+    total() { return Math.max(0, this.sequence().length - this.size + 1); },
+    curGroup() {
+      this.idx = Math.max(0, Math.min(this.idx, this.total() - 1));
+      return this.sequence().slice(this.idx, this.idx + this.size);
+    },
+    groupIndex(s, f) { return this.curGroup().findIndex(p => p.string === s && p.fret === f); },
+    inScale(s, f) {
+      const w = this.positions()[this.pos];
+      return f >= w.start && f <= w.end && Music.scaleNotes(state.key, this.scaleId).includes(Music.pitchName(s, f));
+    },
+    label(s, f) {
+      const i = this.groupIndex(s, f);
+      if (i >= 0) return String(i + 1);
+      return this.inScale(s, f) ? cellLabel(s, f) : '';
+    },
+    cellClass(s, f) {
+      if (this.groupIndex(s, f) >= 0) return 'root';
+      return this.inScale(s, f) ? 'hl' : '';
+    },
+    onCellClick(s, f) { playNote(s, f); },
+    playGroup() {
+      this.curGroup().forEach((p, i) => playFreq(Music.frequency(p.string, p.fret), i * 0.22));
+    },
+    go(d) {
+      this.idx = Math.max(0, Math.min(this.idx + d, this.total() - 1));
+      this.playGroup();
+      if (this.idx === this.total() - 1 && d > 0) setMessage('✓ 最后一组,模进完成 · 点重新开始再来一遍', 'ok');
+      else setMessage('', '');
+    },
+    questionEl(el) {
+      el.innerHTML = '';
+      const wrap = document.createElement('div');
+      wrap.className = 'chord-picker';
+      const btnRow = (labelText, items, isOn, on) => {
+        const r = document.createElement('div');
+        r.className = 'pick-row';
+        const lab = document.createElement('label');
+        lab.textContent = labelText;
+        r.appendChild(lab);
+        for (const [v, text] of items) {
+          const b = document.createElement('button');
+          b.className = 'pick-btn' + (isOn(v) ? ' on' : '');
+          b.textContent = text;
+          b.onclick = () => { on(v); render(); };
+          r.appendChild(b);
+        }
+        return r;
+      };
+      const reset = fn => v => { fn(v); this.idx = 0; };
+      wrap.appendChild(btnRow('音阶', Music.SCALES.map(s => [s.id, s.name]), v => v === this.scaleId, reset(v => { this.scaleId = v; this.pos = 0; })));
+      wrap.appendChild(btnRow('把位', this.positions().map(p => [p.index - 1, `把位${p.index}·${p.startNote}起`]), v => v === this.pos, reset(v => { this.pos = v; })));
+      wrap.appendChild(btnRow('模进', [[3, '三度模进'], [4, '四度模进']], v => v === this.size, reset(v => { this.size = v; })));
+      const scale = Music.SCALES.find(s => s.id === this.scaleId);
+      const w = this.positions()[this.pos];
+      const formula = document.createElement('div');
+      formula.className = 'chord-formula';
+      formula.innerHTML = `第 ${this.idx + 1}/${this.total()} 组 <span class="sub">${state.key} ${scale.name} · 把位${w.index}(${w.start}~${w.end}品)· 弹完亮起的 ${this.size} 个音点「下一组」</span>`;
+      wrap.appendChild(formula);
+      el.appendChild(wrap);
+    },
+    answerPad(container) {
+      const mk = (text, fn, disabled) => {
+        const b = document.createElement('button');
+        b.className = 'ans-btn';
+        b.textContent = text;
+        b.disabled = !!disabled;
+        b.onclick = () => { fn(); render(); };
+        container.appendChild(b);
+      };
+      const atEnd = this.idx >= this.total() - 1;
+      mk('← 上一组', () => this.go(-1), this.idx === 0);
+      mk('▶ 播放', () => this.playGroup());
+      if (atEnd) mk('↺ 重新开始', () => { this.idx = 0; setMessage('', ''); this.playGroup(); });
+      else mk('下一组 →', () => this.go(1));
+    },
+  };
+
   // ---------- 模式: 音程表 ----------
   // 按度数分组;三全音(6 半音)同音异名,在四度(增四)和五度(减五)各列一次
   const INTERVAL_GROUPS = [
