@@ -411,6 +411,25 @@ test('chord→reference: 切走后 board-wrap 只剩 fretboard', () => {
   assert.strictEqual(wrap.children.filter(c => c.id === 'fretboard').length, 1);
 });
 
+// ---- 反向点亮: 点和弦图 → 全板该按法位置点亮,与点板音互通 ----
+test('chord: 点开放按法图点亮全板,点板音可取消', () => {
+  state.mode = 'chord';
+  state.fretCount = 12;
+  modes.chord.root = 'C';
+  modes.chord.symbol = '';
+  modes.chord.picked = null;
+  const el = makeEl();
+  modes.chord.content(el);
+  const diagram = el.children[0].children[0].children[0]; // 开放按法图
+  diagram.onclick(); // 点图 → 点亮(内部走 render,不报错即可)
+  assert.strictEqual(modes.chord.picked, 0);
+  assert.strictEqual(modes.chord.cellClass(5, 3), 'root picked'); // 5弦3品 C
+  assert.strictEqual(modes.chord.cellClass(1, 0), 'hl picked'); // 1弦空弦 E
+  assert.strictEqual(modes.chord.cellClass(6, 8), 'root'); // 6弦8品 C 不属于开放按法,不亮
+  modes.chord.onCellClick(5, 3); // 点板上同一张图的位置 → 取消(互通)
+  assert.strictEqual(modes.chord.picked, null);
+});
+
 // ---- 根音/类型同一行,构成音公式跟在类型下拉后 ----
 test('chord: 选择器一行排布,公式在类型组内', () => {
   state.mode = 'chord';

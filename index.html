@@ -684,7 +684,14 @@
         shapes.forEach((shape, i) => {
           const card = document.createElement('div');
           card.className = 'chord-card' + (this.picked === i ? ' active' : '');
-          card.appendChild(chordDiagramEl(shape));
+          const diagram = chordDiagramEl(shape);
+          const arpeggio = diagram.onclick;
+          diagram.onclick = () => { // 点图:琶音 + 反向点亮该按法的全板位置(与点板音互通同一 picked)
+            arpeggio();
+            this.picked = this.picked === i ? null : i;
+            render();
+          };
+          card.appendChild(diagram);
           const tag = document.createElement('div');
           tag.className = 'chord-tag';
           tag.textContent = shape.tag;
