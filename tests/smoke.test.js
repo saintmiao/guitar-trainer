@@ -306,16 +306,28 @@ test('interval: board=false 且挂 theory 组', () => {
   assert.strictEqual(modes.interval.group, 'theory');
 });
 
-// ---- 音程表: 渲染 13 张卡片 ----
-test('interval: content 渲染 13 张卡片', () => {
+// ---- 音程表: 按度数分组 + 和弦构成表 ----
+test('interval: 8 个度数组 + 三和弦/七和弦构成表', () => {
   const el = makeEl();
   modes.interval.content(el);
-  // content() appends one .iv-grid containing 13 .iv-card children
-  const grid = el.children[0];
-  assert.strictEqual(grid.className, 'iv-grid');
-  assert.strictEqual(grid.children.length, 13);
-  assert.ok(grid.children[0].innerHTML.includes('· 同度 ·')); // sub 渲染(纯一度/同度)
-  assert.ok(!grid.children[3].innerHTML.includes('· ·')); // sub 为空不出现双分隔符(小三度)
+  const heads = el.children.filter(c => c.className === 'iv-h');
+  assert.strictEqual(heads.length, 3);
+  const boxes = el.children.filter(c => c.className === 'iv-deg');
+  assert.strictEqual(boxes.length, 10); // 8 个度数组 + 三和弦表 + 七和弦表
+  const third = boxes[2];
+  assert.strictEqual(third.children[0].textContent, '三度');
+  assert.strictEqual(third.children.length, 3); // 标题 + 小三/大三两行
+  assert.ok(third.children[1].innerHTML.includes('小三度'));
+  assert.ok(third.children[2].innerHTML.includes('大三度'));
+  // 三全音同音异名: 四度(增四)和五度(减五)各列一次
+  const html = c => c.children.map(x => x.innerHTML).join('');
+  assert.ok(html(boxes[3]).includes('增四度'));
+  assert.ok(html(boxes[4]).includes('减五度'));
+  // 七和弦表 4 行,带构成逻辑
+  const sev = boxes[9];
+  assert.strictEqual(sev.children.length, 4);
+  assert.ok(sev.children[0].innerHTML.includes('大三和弦 + 大七度'));
+  assert.ok(sev.children[3].innerHTML.includes('减三和弦 + 小七度'));
 });
 
 // ---- board:false 往返: 切回指板模式无残留卡片 ----
@@ -326,7 +338,7 @@ test('interval→reference: 切回指板模式后 board-wrap 无残留 iv-grid',
   state.mode = 'reference';
   modes.reference.start(); render();
   const wrap = byId('board-wrap');
-  assert.ok(!wrap.children.some(c => (c.className || '').includes('iv-grid')));
+  assert.ok(!wrap.children.some(c => (c.className || '').includes('iv-deg')));
   assert.ok(wrap.children.some(c => c.id === 'fretboard'));
 });
 

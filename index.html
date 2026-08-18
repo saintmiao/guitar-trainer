@@ -102,12 +102,15 @@
   #stats .pill.streak b { color: #d97706; }
   #stats .pill b.pop { animation: pop .45s ease; }
   @keyframes pop { 40% { transform: scale(1.4); } }
-  .iv-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
-  .iv-card { background: var(--cream); border-radius: 12px; padding: 12px 14px; cursor: pointer; transition: transform .08s ease; }
-  .iv-card:active { transform: scale(.96); }
-  .iv-name { font-size: 16px; font-weight: 700; }
-  .iv-meta { font-size: 12px; color: #6b655d; margin-top: 4px; }
-  .iv-feel { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .iv-h { font-size: 15px; font-weight: 700; margin: 16px 0 8px; }
+  .iv-deg { background: var(--cream); border-radius: 12px; padding: 10px 12px; margin-bottom: 10px; }
+  .iv-deg-title { font-size: 12px; font-weight: 700; color: var(--muted); margin: 0 4px 4px; }
+  .iv-row { display: grid; grid-template-columns: 76px 64px 76px 1fr; gap: 6px; padding: 7px 8px; border-radius: 8px; cursor: pointer; font-size: 13px; align-items: baseline; transition: background .1s; }
+  .iv-row:hover { background: rgba(0,0,0,.045); }
+  .iv-row:active { transform: scale(.99); }
+  .iv-row b { font-size: 14px; }
+  .ch-row { grid-template-columns: 116px 158px 104px 1fr; }
+  .iv-feel { color: var(--muted); }
   .chord-diagram { display: flex; justify-content: center; cursor: pointer; }
   .chord-picker { display: flex; gap: 18px; justify-content: flex-start; align-items: center; flex-wrap: wrap; margin-left: 22px; } /* 与控制条/指板的左边距(20+18)对齐 */
   .chord-diagrams { display: flex; gap: 20px; flex-wrap: wrap; justify-content: flex-start; margin-bottom: 14px; }
@@ -708,20 +711,49 @@
   };
 
   // ---------- 模式: 音程表 ----------
-  const INTERVALS = [
-    { semis: 0, name: '纯一度', sub: '同度', example: '1 → 1', feel: '完全重合' },
-    { semis: 1, name: '小二度', sub: '半音', example: '1 → ♭2', feel: '尖锐紧张' },
-    { semis: 2, name: '大二度', sub: '全音', example: '1 → 2', feel: '开阔一步' },
-    { semis: 3, name: '小三度', sub: '', example: '1 → ♭3', feel: '忧郁底色' },
-    { semis: 4, name: '大三度', sub: '', example: '1 → 3', feel: '明亮稳定' },
-    { semis: 5, name: '纯四度', sub: '', example: '1 → 4', feel: '悬空开阔' },
-    { semis: 6, name: '三全音', sub: '增四/减五', example: '1 → #4', feel: '最不和谐' },
-    { semis: 7, name: '纯五度', sub: '', example: '1 → 5', feel: '空旷有力' },
-    { semis: 8, name: '小六度', sub: '', example: '1 → ♭6', feel: '暗黑' },
-    { semis: 9, name: '大六度', sub: '', example: '1 → 6', feel: '甜美' },
-    { semis: 10, name: '小七度', sub: '', example: '1 → ♭7', feel: '蓝调味' },
-    { semis: 11, name: '大七度', sub: '', example: '1 → 7', feel: '悬空欲解决' },
-    { semis: 12, name: '纯八度', sub: '', example: '1 → 1̇', feel: '同音高八度' },
+  // 按度数分组;三全音(6 半音)同音异名,在四度(增四)和五度(减五)各列一次
+  const INTERVAL_GROUPS = [
+    { deg: '一度', rows: [{ semis: 0, name: '纯一度', formula: '1 → 1', feel: '完全重合' }] },
+    { deg: '二度', rows: [
+      { semis: 1, name: '小二度', formula: '1 → ♭2', feel: '半音 · 尖锐紧张' },
+      { semis: 2, name: '大二度', formula: '1 → 2', feel: '全音 · 开阔一步' },
+    ] },
+    { deg: '三度', rows: [
+      { semis: 3, name: '小三度', formula: '1 → ♭3', feel: '忧郁底色' },
+      { semis: 4, name: '大三度', formula: '1 → 3', feel: '明亮稳定' },
+    ] },
+    { deg: '四度', rows: [
+      { semis: 5, name: '纯四度', formula: '1 → 4', feel: '悬空开阔' },
+      { semis: 6, name: '增四度', formula: '1 → #4', feel: '三全音 · 最不和谐' },
+    ] },
+    { deg: '五度', rows: [
+      { semis: 6, name: '减五度', formula: '1 → ♭5', feel: '三全音 · 最不和谐' },
+      { semis: 7, name: '纯五度', formula: '1 → 5', feel: '空旷有力' },
+    ] },
+    { deg: '六度', rows: [
+      { semis: 8, name: '小六度', formula: '1 → ♭6', feel: '暗黑' },
+      { semis: 9, name: '大六度', formula: '1 → 6', feel: '甜美' },
+    ] },
+    { deg: '七度', rows: [
+      { semis: 10, name: '小七度', formula: '1 → ♭7', feel: '蓝调味' },
+      { semis: 11, name: '大七度', formula: '1 → 7', feel: '悬空欲解决' },
+    ] },
+    { deg: '八度', rows: [{ semis: 12, name: '纯八度', formula: '1 → 1̇', feel: '同音高八度' }] },
+  ];
+  // 和弦 = 三度叠加;intervals 为相对根音半音数,点击琶音试听(根音 C)
+  const TRIAD_THEORY = [
+    { name: '大三和弦', logic: '大三度 + 小三度', formula: '1 3 5', example: 'C E G', intervals: [0, 4, 7] },
+    { name: '小三和弦', logic: '小三度 + 大三度', formula: '1 ♭3 5', example: 'C E♭ G', intervals: [0, 3, 7] },
+    { name: '增三和弦', logic: '大三度 + 大三度', formula: '1 3 #5', example: 'C E G#', intervals: [0, 4, 8] },
+    { name: '减三和弦', logic: '小三度 + 小三度', formula: '1 ♭3 ♭5', example: 'C E♭ G♭', intervals: [0, 3, 6] },
+    { name: '五和弦', logic: '纯五度(无三度,中性)', formula: '1 5', example: 'C G', intervals: [0, 7] },
+    { name: '挂二 / 挂四', logic: '二度 / 四度替代三度', formula: '1 2 5 · 1 4 5', example: 'C D G · C F G', intervals: [0, 2, 7] },
+  ];
+  const SEVENTH_THEORY = [
+    { name: '大七 maj7', logic: '大三和弦 + 大七度', formula: '1 3 5 7', example: 'C E G B', intervals: [0, 4, 7, 11] },
+    { name: '属七 7', logic: '大三和弦 + 小七度', formula: '1 3 5 ♭7', example: 'C E G B♭', intervals: [0, 4, 7, 10] },
+    { name: '小七 m7', logic: '小三和弦 + 小七度', formula: '1 ♭3 5 ♭7', example: 'C E♭ G B♭', intervals: [0, 3, 7, 10] },
+    { name: '半减七 m7♭5', logic: '减三和弦 + 小七度', formula: '1 ♭3 ♭5 ♭7', example: 'C E♭ G♭ B♭', intervals: [0, 3, 6, 10] },
   ];
   const MIDI_C4_FREQ = 440 * Math.pow(2, (60 - 69) / 12); // 3弦5品的 C
 
@@ -732,22 +764,53 @@
     controls: false,
     start() { setMessage('', ''); },
     questionHTML() {
-      return '音程速查<div class="hint">点击卡片:先根音 C,后音程上方音</div>';
+      return '音程与和弦<div class="hint">音程按度数分组 · 和弦 = 三度叠加,点击任意一行试听</div>';
     },
     content(el) {
-      const grid = document.createElement('div');
-      grid.className = 'iv-grid';
-      for (const iv of INTERVALS) {
-        const card = document.createElement('div');
-        card.className = 'iv-card';
-        card.innerHTML = `<div class="iv-name">${iv.name}</div><div class="iv-meta">${iv.semis} 半音${iv.sub ? ' · ' + iv.sub : ''} · ${iv.example}</div><div class="iv-feel">${iv.feel}</div>`;
-        card.onclick = () => {
-          playFreq(MIDI_C4_FREQ);
-          playFreq(MIDI_C4_FREQ * Math.pow(2, iv.semis / 12), 0.55);
-        };
-        grid.appendChild(card);
+      const playIntervals = intervals => {
+        intervals.forEach((s, i) => playFreq(MIDI_C4_FREQ * Math.pow(2, s / 12), i * 0.13));
+      };
+      const section = title => {
+        const h = document.createElement('div');
+        h.className = 'iv-h';
+        h.textContent = title;
+        el.appendChild(h);
+      };
+      section('音程 · 按度数分组(先根音 C,后上方音)');
+      for (const g of INTERVAL_GROUPS) {
+        const box = document.createElement('div');
+        box.className = 'iv-deg';
+        const t = document.createElement('div');
+        t.className = 'iv-deg-title';
+        t.textContent = g.deg;
+        box.appendChild(t);
+        for (const iv of g.rows) {
+          const row = document.createElement('div');
+          row.className = 'iv-row';
+          row.innerHTML = `<b>${iv.name}</b><span>${iv.semis} 半音</span><span>${iv.formula}</span><span class="iv-feel">${iv.feel}</span>`;
+          row.onclick = () => {
+            playFreq(MIDI_C4_FREQ);
+            playFreq(MIDI_C4_FREQ * Math.pow(2, iv.semis / 12), 0.55);
+          };
+          box.appendChild(row);
+        }
+        el.appendChild(box);
       }
-      el.appendChild(grid);
+      const chordTable = (title, rows) => {
+        section(title);
+        const box = document.createElement('div');
+        box.className = 'iv-deg';
+        for (const c of rows) {
+          const row = document.createElement('div');
+          row.className = 'iv-row ch-row';
+          row.innerHTML = `<b>${c.name}</b><span>${c.logic}</span><span>${c.formula}</span><span class="iv-feel">${c.example}</span>`;
+          row.onclick = () => playIntervals(c.intervals);
+          box.appendChild(row);
+        }
+        el.appendChild(box);
+      };
+      chordTable('三和弦 · 三度叠加构成', TRIAD_THEORY);
+      chordTable('七和弦 · 三和弦 + 七度', SEVENTH_THEORY);
     },
   };
 
