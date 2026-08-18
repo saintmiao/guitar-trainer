@@ -132,7 +132,8 @@
   .c5-detail { padding-top: 6px; }
   .c5-intro p { margin: 6px 0; font-size: 13px; line-height: 1.7; color: var(--muted); }
   .c5-intro b { color: var(--ink); }
-  .bl-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 12px 0; }
+  .bl-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: 18px 0 26px; }
+  .bl-intro { margin-top: 22px; }
   .bl-bar { background: #fff; border: 1.5px solid var(--chip); border-radius: 10px; padding: 10px 6px; text-align: center; cursor: pointer; transition: all .12s; }
   .bl-bar:hover { border-color: var(--ink); }
   .bl-bar b { display: block; font-size: 17px; margin-top: 2px; }
@@ -1382,7 +1383,7 @@
       el.appendChild(scRow);
       // 结构科普
       const intro = document.createElement('div');
-      intro.className = 'iv-deg c5-intro';
+      intro.className = 'iv-deg c5-intro bl-intro';
       const ih = document.createElement('div');
       ih.className = 'iv-h';
       ih.textContent = '十二小节布鲁斯是什么';
