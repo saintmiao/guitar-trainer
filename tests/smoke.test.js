@@ -399,15 +399,18 @@ test('chord: 点 3弦2品 点亮开放 D 的四个位置,再点取消', () => {
   assert.strictEqual(modes.chord.picked, null);
 });
 
-test('chord: aug 无按法,只有全板', () => {
+test('chord: Caug 出 A/E 两型按法图 + 全板', () => {
   state.mode = 'chord';
+  state.fretCount = 12;
   modes.chord.root = 'C';
   modes.chord.symbol = 'aug';
   const wrap = byId('board-wrap'); // content 内会调 renderFretboard,需挂在已注册根下
   wrap.innerHTML = '';
   modes.chord.content(wrap);
-  assert.strictEqual(wrap.children[0].id, 'fretboard');
-  assert.strictEqual(wrap.children.length, 1);
+  const row = wrap.children[0];
+  assert.strictEqual(row.className, 'chord-diagrams');
+  assert.deepStrictEqual(row.children.map(c => c.children[1].textContent), ['A 型·3fr', 'E 型·8fr']);
+  assert.strictEqual(wrap.children[1].id, 'fretboard');
 });
 
 // ---- 和弦模式切走: 不残留和弦图 ----

@@ -173,6 +173,12 @@ test('CHORD_SHAPES: 每个按法发音 ⊆ 构成音且含根音', () => {
     const sounded = shapeNotes(shape.frets);
     for (const n of sounded) assert.ok(tones.includes(n), name + ' 出现构成音外音 ' + n);
     assert.ok(sounded.includes(root), name + ' 缺根音');
+    // 除纯五度外构成音必须齐全(减五/增五是和弦性质音,不可省)
+    const p5 = t.intervals.includes(7) ? Music.chordNotes(root, '5')[1] : null;
+    for (const n of tones) {
+      if (n === p5) continue;
+      assert.ok(sounded.includes(n), name + ' 缺构成音 ' + n);
+    }
   }
 });
 
@@ -185,6 +191,12 @@ test('BARRE_SHAPES: base=1 时发音 ⊆ 构成音且含根音', () => {
       const sounded = shapeNotes(shape.rel); // base=1 时绝对品=相对品
       for (const n of sounded) assert.ok(tones.includes(n), form + '/' + symbol + ' 出现构成音外音 ' + n);
       assert.ok(sounded.includes(roots[form]), form + '/' + symbol + ' 缺根音');
+      const t = Music.CHORD_TYPES.find(t => t.symbol === symbol);
+      const p5 = t.intervals.includes(7) ? Music.chordNotes(roots[form], '5')[1] : null;
+      for (const n of tones) {
+        if (n === p5) continue;
+        assert.ok(sounded.includes(n), form + '/' + symbol + ' 缺构成音 ' + n);
+      }
     }
   }
 });
@@ -195,7 +207,7 @@ test('chordShape: 手工表 / 横按平移 / 回退', () => {
   assert.strictEqual(fsharp.base, 2); // F# 在 6弦2品 → E型 base2
   assert.deepStrictEqual(fsharp.frets, [2, 4, 4, 3, 2, 2]);
   assert.deepStrictEqual(Music.chordShape('D', 'm7').frets, Music.CHORD_SHAPES['Dm7'].frets);
-  assert.strictEqual(Music.chordShape('C', 'aug'), null); // 无按法 → 回退
+  assert.strictEqual(Music.chordShape('H', ''), null); // 非法根音 → 回退
   const csharpm = Music.chordShape('C#', 'm');
   assert.strictEqual(csharpm.base, 4); // C# 在 6弦9品(E型)/5弦4品(A型),取较低把位 → A型 base4
   assert.deepStrictEqual(csharpm.frets, ['x', 4, 6, 6, 5, 4]);
@@ -218,8 +230,18 @@ test('chordShapes: 多按法、标注、去重、排序', () => {
   const cmaj7_15 = Music.chordShapes('C', 'maj7', 15); // C 型 12fr 进来
   assert.strictEqual(cmaj7_15.length, 6);
   assert.strictEqual(cmaj7_15[5].tag, 'C 型·12fr');
-  assert.deepStrictEqual(Music.chordShapes('C', 'aug'), []); // 无按法
+  const caug = Music.chordShapes('C', 'aug'); // 12品内: A3 + E8(D 型 10fr 最高 13 品超出)
+  assert.deepStrictEqual(caug.map(s => s.tag), ['A 型·3fr', 'E 型·8fr']);
+  const cdim = Music.chordShapes('C', 'dim');
+  assert.deepStrictEqual(cdim.map(s => s.tag), ['A 型·3fr', 'E 型·8fr']);
   assert.deepStrictEqual(Music.chordShapes('H', ''), []); // 非法根音
+});
+
+test('chordShapes: 11 种类型对任意根音都至少有一张按法图', () => {
+  for (const t of Music.CHORD_TYPES) {
+    assert.ok(Music.chordShapes('C', t.symbol).length >= 1, 'C' + t.symbol + ' 无按法');
+    assert.ok(Music.chordShapes('F#', t.symbol).length >= 1, 'F#' + t.symbol + ' 无按法');
+  }
 });
 
 test('chordShapes: maxFret 控制高把位,24品出八度阶梯', () => {
