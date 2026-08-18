@@ -109,7 +109,7 @@
   .ch-row { grid-template-columns: 116px 158px 104px 1fr; }
   .dia-row { grid-template-columns: 72px 90px 70px 1fr; }
   .dia-deg { color: var(--muted); }
-  .dia-seg { display: flex; gap: 8px; margin-bottom: 10px; }
+  .dia-keys { margin: 4px 0 12px; }
   .iv-cols { display: flex; gap: 24px; flex-wrap: wrap; align-items: flex-start; }
   .iv-col { flex: 1 1 470px; min-width: 0; } /* 宽屏左右并排,放不下时换行上下排 */
   .iv-compact { grid-template-columns: 40px 76px 64px 76px 1fr; }
@@ -915,36 +915,53 @@
     name: '调式和弦',
     group: 'theory',
     board: false,
-    sevenths: false,
+    controls: false, // 调在本页内切换,全局控制条整行隐藏
     start() { setMessage('', ''); },
     questionHTML() {
-      return `调式和弦 · ${state.key} 大调<div class="hint">顺阶和弦随顶部「调」切换 · 点击任意一行试听</div>`;
+      return `调式和弦 · ${state.key} 大调<div class="hint">以每级音为根、只用调内音叠出的和弦 · 点击任意一行试听</div>`;
     },
     content(el) {
-      const seg = document.createElement('div');
-      seg.className = 'dia-seg';
-      ['三和弦', '七和弦'].forEach((label, i) => {
+      const keyRow = document.createElement('div');
+      keyRow.className = 'pick-row dia-keys';
+      const lab = document.createElement('label');
+      lab.textContent = '调';
+      keyRow.appendChild(lab);
+      Music.KEYS.forEach(k => {
         const b = document.createElement('button');
-        b.className = 'subtab' + (this.sevenths === !!i ? ' active' : '');
-        b.textContent = label;
-        b.onclick = () => { this.sevenths = !!i; render(); };
-        seg.appendChild(b);
+        b.className = 'pick-btn root' + (k === state.key ? ' on' : '');
+        b.textContent = k;
+        b.onclick = () => { state.key = k; saveSettings(); render(); };
+        keyRow.appendChild(b);
       });
-      el.appendChild(seg);
-      const box = document.createElement('div');
-      box.className = 'iv-deg';
-      for (const c of Music.diatonicChords(state.key, this.sevenths)) {
-        const type = Music.CHORD_TYPES.find(t => t.symbol === c.symbol);
-        const row = document.createElement('div');
-        row.className = 'iv-row dia-row';
-        row.innerHTML = `<b class="dia-deg">${c.degree}</b><b>${c.name}</b><span>${type.name}</span><span class="iv-feel">${c.notes.join(' ')}</span>`;
-        row.onclick = () => { // 以根音相对 C 的半音数定位八度,琶音试听
-          const rootSemis = Music.noteIndex(c.root);
-          type.intervals.forEach((iv, i) => playFreq(MIDI_C4_FREQ * Math.pow(2, (rootSemis + iv) / 12), i * 0.13));
-        };
-        box.appendChild(row);
-      }
-      el.appendChild(box);
+      el.appendChild(keyRow);
+      const cols = document.createElement('div');
+      cols.className = 'iv-cols';
+      const chordTable = (title, sevenths) => {
+        const sec = document.createElement('div');
+        sec.className = 'iv-col';
+        const h = document.createElement('div');
+        h.className = 'iv-h';
+        h.textContent = title;
+        sec.appendChild(h);
+        const box = document.createElement('div');
+        box.className = 'iv-deg';
+        for (const c of Music.diatonicChords(state.key, sevenths)) {
+          const type = Music.CHORD_TYPES.find(t => t.symbol === c.symbol);
+          const row = document.createElement('div');
+          row.className = 'iv-row dia-row';
+          row.innerHTML = `<b class="dia-deg">${c.degree}</b><b>${c.name}</b><span>${type.name}</span><span class="iv-feel">${c.notes.join(' ')}</span>`;
+          row.onclick = () => { // 以根音相对 C 的半音数定位八度,琶音试听
+            const rootSemis = Music.noteIndex(c.root);
+            type.intervals.forEach((iv, i) => playFreq(MIDI_C4_FREQ * Math.pow(2, (rootSemis + iv) / 12), i * 0.13));
+          };
+          box.appendChild(row);
+        }
+        sec.appendChild(box);
+        cols.appendChild(sec);
+      };
+      chordTable('顺阶三和弦', false);
+      chordTable('顺阶七和弦', true);
+      el.appendChild(cols);
     },
   };
 

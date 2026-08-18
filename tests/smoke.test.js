@@ -503,43 +503,40 @@ test('chord: 根音 12 按钮 + 类型 11 按钮,当前项高亮,公式独立一
 });
 
 // ---- 调式和弦: 注册与渲染 ----
-test('diatonic: 挂 theory 组,board=false,控制条显示(用全局调)', () => {
+test('diatonic: 挂 theory 组,board=false,隐藏控制条', () => {
   assert.strictEqual(modes.diatonic.group, 'theory');
   assert.strictEqual(modes.diatonic.board, false);
-  assert.notStrictEqual(modes.diatonic.controls, false);
+  assert.strictEqual(modes.diatonic.controls, false);
 });
 
-test('diatonic: C 大调 7 个顺阶三和弦,切七和弦与调联动', () => {
+test('diatonic: 12 调按钮 + 三/七和弦两表并排,点按钮换调', () => {
   state.mode = 'diatonic';
   state.key = 'C';
-  modes.diatonic.sevenths = false;
   const el = makeEl();
   modes.diatonic.content(el);
-  const seg = el.children[0];
-  assert.strictEqual(seg.children.length, 2);
-  assert.ok(seg.children[0].className.includes('active'), '默认选中三和弦');
-  const box = el.children[1];
-  assert.strictEqual(box.children.length, 7);
-  const names = box.children.map(r => (r.innerHTML.match(/<b>([^<]+)<\/b><span>/) || [])[1]);
+  const keyRow = el.children[0];
+  assert.strictEqual(keyRow.children.length, 13); // label + 12 个调
+  assert.ok(keyRow.children[1].className.includes(' on'), 'C 高亮');
+  const cols = el.children[1];
+  assert.strictEqual(cols.children.length, 2);
+  const triads = cols.children[0].children[1];
+  const sevenths = cols.children[1].children[1];
+  assert.strictEqual(triads.children.length, 7);
+  assert.strictEqual(sevenths.children.length, 7);
+  const names = triads.children.map(r => (r.innerHTML.match(/<b>([^<]+)<\/b><span>/) || [])[1]);
   assert.deepStrictEqual(names, ['C', 'Dm', 'Em', 'F', 'G', 'Am', 'Bdim']);
-  assert.ok(box.children[6].innerHTML.includes('vii°'));
-  assert.ok(box.children[6].innerHTML.includes('B D F'));
-  // 切七和弦
-  modes.diatonic.sevenths = true;
+  assert.ok(triads.children[6].innerHTML.includes('vii°'));
+  assert.ok(triads.children[6].innerHTML.includes('B D F'));
+  const names2 = sevenths.children.map(r => (r.innerHTML.match(/<b>([^<]+)<\/b><span>/) || [])[1]);
+  assert.deepStrictEqual(names2, ['Cmaj7', 'Dm7', 'Em7', 'Fmaj7', 'G7', 'Am7', 'Bm7♭5']);
+  // 点 G 按钮换调(label=0, C=1, ..., G=8)
+  keyRow.children[8].onclick();
+  assert.strictEqual(state.key, 'G');
   const el2 = makeEl();
   modes.diatonic.content(el2);
-  assert.ok(el2.children[0].children[1].className.includes('active'), '切后选中七和弦');
-  const box2 = el2.children[1];
-  const names2 = box2.children.map(r => (r.innerHTML.match(/<b>([^<]+)<\/b><span>/) || [])[1]);
-  assert.deepStrictEqual(names2, ['Cmaj7', 'Dm7', 'Em7', 'Fmaj7', 'G7', 'Am7', 'Bm7♭5']);
-  // 调联动
-  state.key = 'G';
-  modes.diatonic.sevenths = false;
-  const el3 = makeEl();
-  modes.diatonic.content(el3);
-  const box3 = el3.children[1];
-  assert.ok(box3.children[0].innerHTML.includes('>G</b>'));
-  assert.ok(box3.children[6].innerHTML.includes('F#dim'));
+  const triads2 = el2.children[1].children[0].children[1];
+  assert.ok(triads2.children[0].innerHTML.includes('>G</b>'));
+  assert.ok(triads2.children[6].innerHTML.includes('F#dim'));
   state.key = 'C';
 });
 
