@@ -20,9 +20,27 @@
     min-height: 100vh;
   }
   body::before { content: ''; display: block; height: 3px; background: var(--ink); }
-  #brand { display: flex; align-items: center; gap: 10px; margin: 18px 22px 0; }
-  #brand img { width: 36px; height: 36px; }
-  #brand span { font-size: 17px; font-weight: 700; letter-spacing: 1px; }
+  #header { margin: 14px 20px 0; padding: 14px 18px 16px; background: var(--card); border-radius: 16px; }
+  #brand { display: flex; align-items: center; gap: 10px; margin: 0 4px 12px; }
+  #brand img { width: 30px; height: 30px; }
+  #brand span { font-size: 16px; font-weight: 700; letter-spacing: 2px; }
+  #nav { display: flex; flex-direction: column; gap: 10px; }
+  .nav-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  #nav .nav-row:first-child { gap: 26px; padding: 0 4px; }
+  #nav .nav-row:last-child { background: #ECE6DD; border-radius: 999px; padding: 4px; gap: 2px; width: fit-content; }
+  .tab {
+    padding: 4px 2px 6px; border: none; background: transparent;
+    color: var(--muted); cursor: pointer; font-size: 15px; font-weight: 700;
+    border-bottom: 2.5px solid transparent;
+  }
+  .tab:hover { color: var(--ink); }
+  .tab.active { color: var(--ink); border-bottom-color: var(--ink); }
+  .subtab {
+    padding: 5px 16px; border-radius: 999px; border: none;
+    background: transparent; color: #6b655d; cursor: pointer; font-size: 13px; font-weight: 600;
+  }
+  .subtab:hover { color: var(--ink); }
+  .subtab.active { background: var(--ink); color: #fff; }
   #controls {
     display: flex; flex-wrap: wrap; gap: 18px; align-items: center;
     margin: 20px 20px 0; padding: 14px 18px;
@@ -30,20 +48,6 @@
   }
   .group { display: flex; gap: 8px; align-items: center; }
   .group > label { font-size: 12px; color: var(--muted); }
-  .tab {
-    padding: 4px 2px; border: none; background: transparent;
-    color: var(--muted); cursor: pointer; font-size: 16px; font-weight: 700;
-    border-bottom: 2.5px solid transparent;
-  }
-  .tab.active { color: var(--ink); border-bottom-color: var(--ink); }
-  #nav { display: flex; flex-direction: column; gap: 8px; margin: 14px 22px 0; }
-  .nav-row { display: flex; gap: 8px; flex-wrap: wrap; }
-  #nav .nav-row:first-child { gap: 22px; }
-  .subtab {
-    padding: 5px 14px; border-radius: 999px; border: 1.5px solid var(--chip);
-    background: #fff; color: var(--ink); cursor: pointer; font-size: 13px; font-weight: 600;
-  }
-  .subtab.active { background: var(--ink); border-color: var(--ink); color: #fff; }
   select, input[type=number] {
     background: #fff; color: var(--ink); border: 1.5px solid var(--chip);
     border-radius: 10px; padding: 5px 10px; font-size: 13px;
@@ -132,8 +136,10 @@
 </style>
 </head>
 <body>
-  <div id="brand"><img src="logo.png" alt="指板 logo"><span>吉他音乐教室</span></div>
-  <div id="nav"></div>
+  <div id="header">
+    <div id="brand"><img src="logo.png" alt="指板 logo"><span>吉他音乐教室</span></div>
+    <div id="nav"></div>
+  </div>
   <div id="controls"></div>
   <div id="stats"></div>
   <div id="question"></div>
