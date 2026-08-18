@@ -120,7 +120,7 @@
   .c5-min { width: 34px; height: 34px; margin: -17px 0 0 -17px; font-size: 11px; font-weight: 600; color: #6E655B; background: #E8E1D7; border: none; cursor: pointer; }
   .c5-min.on { color: #fff; }
   .c5-min.rel { background: #FBF3E0; color: #B87700; box-shadow: 0 0 0 1.5px var(--gold); }
-  .c5-legend { font-size: 12px; color: var(--muted); text-align: center; margin: -6px 0 8px; }
+  .c5-legend { font-size: 12px; color: var(--muted); margin: 10px 0 2px; }
   .c5-legend b { color: #B87700; font-weight: 600; }
   .c5-sec { font-size: 12px; color: var(--muted); margin: 10px 0 6px; }
   .c5-center { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); font-size: 12px; color: var(--muted); pointer-events: none; }
@@ -1250,8 +1250,8 @@
       for (const c of (isMin ? Music.minorDiatonicChords(minRoot) : Music.diatonicChords(this.sel))) {
         const type = Music.CHORD_TYPES.find(t => t.symbol === c.symbol);
         const b = document.createElement('button');
-        b.className = 'pick-btn';
-        b.textContent = c.name;
+        b.className = 'pick-btn c5-chip';
+        b.innerHTML = `<span>${c.degree}</span>${c.name}`;
         b.onclick = () => {
           const rootSemis = Music.noteIndex(c.root);
           type.intervals.forEach((iv, i) => playFreq(MIDI_C4_FREQ * Math.pow(2, (rootSemis + iv) / 12), i * 0.13));
@@ -1259,18 +1259,19 @@
         chipRow.appendChild(b);
       }
       box.appendChild(chipRow);
+      // 金圈图例(顺阶三和弦下方)
+      const legend = document.createElement('div');
+      legend.className = 'c5-legend';
+      legend.innerHTML = this.minor
+        ? '<b>金圈</b> = ' + minRoot + ' 小调顺阶和弦: 内圈 iv·i·v,外圈 VI·III·VII(ii° 不在圈上)'
+        : '<b>金圈</b> = ' + this.sel + ' 大调顺阶和弦: 外圈 IV·I·V,内圈 ii·vi·iii(vii° 不在圈上)';
+      box.appendChild(legend);
       // 宽屏: 圈在左、详情在右;窄屏自动换行上下排
       const cols = document.createElement('div');
       cols.className = 'iv-cols c5-cols';
       const stageCol = document.createElement('div');
       stageCol.className = 'c5-stagecol';
       stageCol.appendChild(stage);
-      const legend = document.createElement('div');
-      legend.className = 'c5-legend';
-      legend.innerHTML = this.minor
-        ? '<b>金圈</b> = ' + minRoot + ' 小调顺阶和弦: 内圈 iv·i·v,外圈 VI·III·VII(ii° 不在圈上)'
-        : '<b>金圈</b> = ' + this.sel + ' 大调顺阶和弦: 外圈 IV·I·V,内圈 ii·vi·iii(vii° 不在圈上)';
-      stageCol.appendChild(legend);
       cols.appendChild(stageCol);
       const detailCol = document.createElement('div');
       detailCol.className = 'iv-col';

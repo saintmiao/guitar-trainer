@@ -640,8 +640,8 @@ test('circle: 挂 theory 组,board=false,12 调环 + 大小调详情联动', () 
   assert.ok(stage.children[13].className.includes('rel')); // Em = iii
   assert.ok(stage.children[23].className.includes('rel')); // Dm = ii
   assert.ok(stage.children[14].className.includes('dim')); // Bm 调外
-  // 图例
-  const legend = cols.children[0].children[1];
+  // 图例(详情列顺阶三和弦下方)
+  const legend = cols.children[1].children[0].children[5];
   assert.strictEqual(legend.className, 'c5-legend');
   assert.ok(legend.innerHTML.includes('金圈'));
   assert.ok(legend.innerHTML.includes('C 大调'));
@@ -665,9 +665,11 @@ test('circle: 挂 theory 组,board=false,12 调环 + 大小调详情联动', () 
   assert.ok(detail.children[3].textContent.includes('顺阶三和弦'));
   const chipRow = detail.children[4];
   assert.strictEqual(chipRow.children.length, 7);
-  assert.strictEqual(chipRow.children[0].textContent, 'G');
-  assert.strictEqual(chipRow.children[6].textContent, 'F#dim');
-  assert.strictEqual(detail.children.length, 5); // 标题 + 2 小标题 + 音阶 + 和弦,无其他按钮
+  assert.ok(chipRow.children[0].innerHTML.includes('<span>I</span>')); // 罗马数字级数
+  assert.ok(chipRow.children[0].innerHTML.includes('G'));
+  assert.ok(chipRow.children[6].innerHTML.includes('<span>vii°</span>'));
+  assert.ok(chipRow.children[6].innerHTML.includes('F#dim'));
+  assert.strictEqual(detail.children.length, 6); // 标题 + 2 小标题 + 音阶 + 和弦 + 图例
   // 五度圈介绍
   const intro = el2.children[1];
   assert.strictEqual(intro.children[0].textContent, '五度圈是什么');
@@ -691,13 +693,18 @@ test('circle: 挂 theory 组,board=false,12 调环 + 大小调详情联动', () 
   assert.ok(sb2.children[2].innerHTML.includes('♭3'));
   assert.ok(sb2.children[2].innerHTML.includes('C'));
   const chips2 = d2.children[4];
-  assert.deepStrictEqual(chips2.children.map(c => c.textContent), ['Am', 'Bdim', 'C', 'Dm', 'Em', 'F', 'G']);
+  assert.strictEqual(chips2.children.length, 7);
+  assert.ok(chips2.children[0].innerHTML.includes('<span>i</span>'));
+  assert.ok(chips2.children[0].innerHTML.includes('Am'));
+  assert.ok(chips2.children[1].innerHTML.includes('<span>ii°</span>'));
+  assert.ok(chips2.children[6].innerHTML.includes('<span>VII</span>'));
+  assert.ok(chips2.children[6].innerHTML.includes('G'));
   // 小调视角: 金圈位置不变(同一组顺阶和弦),on 移到内圈 Am,C 变 rel
   const st4 = el4.children[0].children[0].children[0];
   assert.ok(st4.children[12].className.includes('on'));
   assert.ok(st4.children[0].className.includes('rel'));
   assert.ok(st4.children[1].className.includes('rel'));
-  assert.ok(el4.children[0].children[0].children[1].innerHTML.includes('A 小调'));
+  assert.ok(d2.children[5].innerHTML.includes('A 小调')); // 图例跟进详情列
   m.minor = false; m.sel = 'C';
   state.key = 'C';
   state.mode = 'guess';
