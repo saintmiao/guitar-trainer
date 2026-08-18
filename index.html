@@ -155,7 +155,7 @@
     fretCount: 12,
     filters: { pool: 'natural', strings: [1, 2, 3, 4, 5, 6], fretMin: 0, fretMax: 12 },
     question: null,
-    stats: { guess: { total: 0, correct: 0, streak: 0, best: 0, timeSum: 0, timeN: 0 }, find: { total: 0, correct: 0, streak: 0, best: 0, timeSum: 0, timeN: 0 } },
+    stats: { guess: { total: 0, correct: 0, streak: 0, best: 0, timeSum: 0, timeN: 0 }, find: { total: 0, correct: 0, streak: 0, best: 0, timeSum: 0, timeN: 0 }, ctone: { total: 0, correct: 0, streak: 0, best: 0, timeSum: 0, timeN: 0 } },
   };
 
   // 模式注册表: id -> { name, start(), questionHTML(), label(s,f), cellClass(s,f), onCellClick(s,f), answerPad(container) }
@@ -410,7 +410,7 @@
       localStorage.setItem(SETTINGS_KEY, JSON.stringify({
         mode: state.mode, display: state.display, key: state.key,
         fretCount: state.fretCount, filters: state.filters,
-        bestStreak: { guess: state.stats.guess.best, find: state.stats.find.best },
+        bestStreak: { guess: state.stats.guess.best, find: state.stats.find.best, ctone: state.stats.ctone.best },
       }));
     } catch (e) { /* 存储不可用时静默降级,本次设置不持久化 */ }
   }
@@ -430,7 +430,7 @@
       state.filters.fretMin = Math.max(0, Math.min(state.filters.fretMin, state.fretCount));
       state.filters.fretMax = Math.max(0, Math.min(state.filters.fretMax, state.fretCount));
       if (s.bestStreak) {
-        for (const m of ['guess', 'find']) {
+        for (const m of ['guess', 'find', 'ctone']) {
           const b = s.bestStreak[m];
           if (Number.isFinite(b) && b >= 0) state.stats[m].best = b;
         }
@@ -652,6 +652,91 @@
       b.textContent = '下一题 →';
       b.onclick = () => { this.start(); render(); };
       container.appendChild(b);
+    },
+  };
+
+  // ---------- 模式: 和弦构成音 ----------
+  modes.ctone = {
+    name: '和弦构成音',
+    group: 'quiz',
+    start(rng) {
+      const q = Music.generateChordQuiz(rng);
+      q.remaining = q.notes.slice();
+      state.question = q;
+      this.found = []; // [{string, fret, note}]
+      this.done = false;
+      this.firstTry = true;
+      this.lastWrong = null;
+      this.qStart = Date.now();
+      this.generation = (this.generation || 0) + 1;
+      setMessage('', '');
+    },
+    questionHTML() {
+      const q = state.question;
+      if (!q) return '';
+      const type = Music.CHORD_TYPES.find(t => t.symbol === q.symbol);
+      return `在指板上找出 <b>${q.name}</b>(${type.name})的构成音<div class="hint">每个构成音任点一处 · 已找到 ${q.notes.length - q.remaining.length}/${q.notes.length}</div>`;
+    },
+    isFound(s, f) { return this.found.some(p => p.string === s && p.fret === f); },
+    label(s, f) {
+      if (!state.question) return '';
+      return this.isFound(s, f) ? cellLabel(s, f) : '';
+    },
+    cellClass(s, f) {
+      if (!state.question) return '';
+      if (this.isFound(s, f)) return 'correct';
+      if (this.lastWrong && this.lastWrong.string === s && this.lastWrong.fret === f) return 'wrong';
+      return '';
+    },
+    onCellClick(s, f) {
+      const q = state.question;
+      if (!q || this.done) return;
+      const note = Music.pitchName(s, f);
+      if (this.found.some(p => p.note === note)) {
+        setMessage(noteFullLabel(note) + ' 已经找过了,还差 ' + q.remaining.join(' '), '');
+        return;
+      }
+      const i = q.remaining.indexOf(note);
+      if (i < 0) {
+        this.firstTry = false;
+        setMessage('✗ ' + noteFullLabel(note) + ' 不是 ' + q.name + ' 的构成音', 'bad');
+        this.lastWrong = { string: s, fret: f };
+        setTimeout(() => { this.lastWrong = null; render(); }, 500);
+        return;
+      }
+      q.remaining.splice(i, 1);
+      this.found.push({ string: s, fret: f, note });
+      playNote(s, f);
+      if (q.remaining.length > 0) {
+        setMessage('✓ ' + noteFullLabel(note) + ' · 还差 ' + q.remaining.length + ' 个', 'ok');
+        return;
+      }
+      this.done = true;
+      const secs = (Date.now() - this.qStart) / 1000;
+      const streak = recordResult(this.firstTry, secs);
+      const type = Music.CHORD_TYPES.find(t => t.symbol === q.symbol);
+      const text = `✓ ${q.name}(${type.name})= ${q.notes.join(' ')} · 用时 ${secs.toFixed(1)}秒`;
+      setMessage(text, 'ok');
+      showToast(text, this.firstTry && streak >= 5 ? 'hot' : 'ok');
+      const g = this.generation;
+      setTimeout(() => { if (this.generation === g && state.mode === 'ctone') { this.start(); render(); } }, 2500);
+    },
+    answerPad(container) {
+      if (!state.question || this.done) return;
+      const hint = document.createElement('button');
+      hint.className = 'ans-btn';
+      hint.textContent = '💡 提示';
+      hint.onclick = () => {
+        this.firstTry = false;
+        setMessage(state.question.name + ' = ' + state.question.notes.join(' '), '');
+        render();
+      };
+      container.appendChild(hint);
+      const skip = document.createElement('button');
+      skip.className = 'ans-btn';
+      skip.textContent = '跳过 →';
+      skip.onclick = () => { this.start(); render(); };
+      container.appendChild(skip);
     },
   };
 

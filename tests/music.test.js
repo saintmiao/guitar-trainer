@@ -325,4 +325,16 @@ test('scaleSequence: 把位窗口内 6弦→1弦取音', () => {
   assert.strictEqual(Music.scaleSequence('C', 'major', null), null);
 });
 
+test('generateChordQuiz: 结构与 rng 确定性', () => {
+  const q0 = Music.generateChordQuiz(() => 0);
+  assert.deepStrictEqual(q0, { root: 'C', symbol: '', name: 'C', notes: ['C', 'E', 'G'] });
+  for (let i = 0; i < 50; i++) {
+    const q = Music.generateChordQuiz();
+    assert.ok(Music.NOTE_NAMES.includes(q.root));
+    assert.ok(Music.CHORD_TYPES.some(t => t.symbol === q.symbol));
+    assert.deepStrictEqual(q.notes, Music.chordNotes(q.root, q.symbol));
+    assert.strictEqual(q.name, q.root + q.symbol);
+  }
+});
+
 console.log(`\n${passed} tests passed`);

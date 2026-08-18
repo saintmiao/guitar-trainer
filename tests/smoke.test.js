@@ -184,7 +184,7 @@ test('loadSettings: NaN 品位回退为 0/fretCount', () => {
 // ---- 统计: 按玩法独立,首试答对才计入 ----
 test('stats: 猜音找位置分开统计,首试答对累计正确率和连对', () => {
   state.mode = 'guess';
-  state.stats = { guess: { total: 0, correct: 0, streak: 0, best: 0, timeSum: 0, timeN: 0 }, find: { total: 0, correct: 0, streak: 0, best: 0, timeSum: 0, timeN: 0 } };
+  state.stats = { guess: { total: 0, correct: 0, streak: 0, best: 0, timeSum: 0, timeN: 0 }, find: { total: 0, correct: 0, streak: 0, best: 0, timeSum: 0, timeN: 0 }, ctone: { total: 0, correct: 0, streak: 0, best: 0, timeSum: 0, timeN: 0 } };
   const orig = Music.generateGuessNote;
   Music.generateGuessNote = () => ({ string: 3, fret: 0, note: 'G' });
   modes.guess.start();
@@ -206,7 +206,7 @@ test('stats: 猜音找位置分开统计,首试答对累计正确率和连对', 
   assert.deepStrictEqual(state.stats.find, { total: 0, correct: 0, streak: 0, best: 0, timeSum: 0, timeN: 0 }, '找位置统计不应受影响');
   // best 持久化到存档,其余不持久
   const saved = JSON.parse(store['guitar-trainer-settings']);
-  assert.deepStrictEqual(saved.bestStreak, { guess: 1, find: 0 });
+  assert.deepStrictEqual(saved.bestStreak, { guess: 1, find: 0, ctone: 0 });
   assert.strictEqual(saved.stats, undefined);
   Music.generateGuessNote = orig;
 });
@@ -538,6 +538,47 @@ test('diatonic: 12 调按钮 + 三/七和弦两表并排,点按钮换调', () =>
   assert.ok(triads2.children[0].innerHTML.includes('>G</b>'));
   assert.ok(triads2.children[6].innerHTML.includes('F#dim'));
   state.key = 'C';
+});
+
+// ---- 和弦构成音: 出题、作答、完成统计 ----
+test('ctone: 点齐构成音完成,点错/重复点处理', () => {
+  state.mode = 'ctone';
+  state.key = 'C';
+  state.display = 'note';
+  const m = modes.ctone;
+  assert.strictEqual(m.group, 'quiz');
+  m.start(() => 0); // rng 恒 0 → 必出 C 大三
+  const q = state.question;
+  assert.strictEqual(q.name, 'C');
+  assert.deepStrictEqual([...q.remaining], ['C', 'E', 'G']);
+  // 未完成时 answerPad 出提示/跳过两个按钮
+  const pad0 = makeEl();
+  m.answerPad(pad0);
+  assert.strictEqual(pad0.children.length, 2);
+  // 点错: 6弦1品 F
+  m.onCellClick(6, 1);
+  assert.strictEqual(m.firstTry, false);
+  assert.strictEqual(q.remaining.length, 3);
+  // 点对 C(5弦3品)
+  m.onCellClick(5, 3);
+  assert.deepStrictEqual([...q.remaining], ['E', 'G']);
+  assert.strictEqual(m.cellClass(5, 3), 'correct');
+  assert.strictEqual(m.label(5, 3), 'C');
+  assert.strictEqual(m.label(6, 0), '');
+  // 重复点 C(2弦1品): 不消耗、不记错
+  m.onCellClick(2, 1);
+  assert.deepStrictEqual([...q.remaining], ['E', 'G']);
+  // 点齐 E(4弦2品) G(6弦3品) → 完成
+  m.onCellClick(4, 2);
+  m.onCellClick(6, 3);
+  assert.ok(m.done);
+  assert.strictEqual(state.stats.ctone.total, 1);
+  assert.strictEqual(state.stats.ctone.correct, 0); // 点错过,非首试
+  const pad = makeEl();
+  m.answerPad(pad);
+  assert.strictEqual(pad.children.length, 0); // 完成后无按钮
+  state.stats.ctone = { total: 0, correct: 0, streak: 0, best: 0, timeSum: 0, timeN: 0 };
+  state.mode = 'guess';
 });
 
 // ---- 模进练习: 分组高亮与推进 ----

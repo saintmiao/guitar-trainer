@@ -218,6 +218,13 @@ const Music = (() => {
     return { note, targetStrings, targets, allPositions };
   }
 
+  // 随机出一个和弦题: {root, symbol, name, notes}
+  function generateChordQuiz(rng = Math.random) {
+    const root = NOTE_NAMES[Math.floor(rng() * NOTE_NAMES.length)];
+    const type = CHORD_TYPES[Math.floor(rng() * CHORD_TYPES.length)];
+    return { root, symbol: type.symbol, name: root + type.symbol, notes: chordNotes(root, type.symbol) };
+  }
+
   // 大调顺阶和弦:根音沿自然大调音阶,性质按 I ii iii IV V vi vii°
   const MAJOR_SCALE = [0, 2, 4, 5, 7, 9, 11];
   const DIATONIC = {
@@ -282,7 +289,7 @@ const Music = (() => {
     return out;
   }
 
-  return { NOTE_NAMES, NATURAL_NOTES, KEYS, STRING_OPEN_NOTE, noteIndex, pitchName, midiNote, frequency, degreeLabel, CHORD_TYPES, chordNotes, CHORD_SHAPES, BARRE_SHAPES, chordShape, chordShapes, candidatePositions, generateGuessNote, generateFindNote, diatonicChords, SCALES, scaleNotes, scalePositions, scaleSequence };
+  return { NOTE_NAMES, NATURAL_NOTES, KEYS, STRING_OPEN_NOTE, noteIndex, pitchName, midiNote, frequency, degreeLabel, CHORD_TYPES, chordNotes, CHORD_SHAPES, BARRE_SHAPES, chordShape, chordShapes, candidatePositions, generateGuessNote, generateFindNote, generateChordQuiz, diatonicChords, SCALES, scaleNotes, scalePositions, scaleSequence };
 })();
 
 if (typeof module !== 'undefined' && module.exports) module.exports = Music;
