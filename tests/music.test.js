@@ -371,4 +371,16 @@ test('关系大调与小调顺阶三和弦', () => {
   assert.strictEqual(Music.minorDiatonicChords('H'), null);
 });
 
+test('bluesChords: 十二小节布鲁斯进行', () => {
+  const a = Music.bluesChords('A');
+  assert.strictEqual(a.length, 12);
+  assert.deepStrictEqual(a.map(c => c.name), ['A7', 'D7', 'A7', 'A7', 'D7', 'D7', 'A7', 'A7', 'E7', 'D7', 'A7', 'E7']);
+  assert.deepStrictEqual(a.map(c => c.degree), ['I7', 'IV7', 'I7', 'I7', 'IV7', 'IV7', 'I7', 'I7', 'V7', 'IV7', 'I7', 'V7']);
+  assert.deepStrictEqual(a.map(c => c.bar), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
+  assert.deepStrictEqual(a[0].notes, ['A', 'C#', 'E', 'G']); // A7 构成音
+  const c = Music.bluesChords('C');
+  assert.deepStrictEqual([...new Set(c.map(x => x.root))], ['C', 'F', 'G']);
+  assert.strictEqual(Music.bluesChords('H'), null);
+});
+
 console.log(`\n${passed} tests passed`);

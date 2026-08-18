@@ -683,6 +683,55 @@ test('circle: 挂 theory 组,board=false,12 调环 + 大小调详情联动', () 
   state.mode = 'guess';
 });
 
+// ---- 十二小节布鲁斯: 注册、选调、网格、播放 ----
+test('blues: 挂 theory 组,12 小节网格 + 布鲁斯音阶 + 整曲播放', () => {
+  state.mode = 'blues';
+  const m = modes.blues;
+  assert.strictEqual(m.group, 'theory');
+  assert.strictEqual(m.board, false);
+  assert.strictEqual(m.controls, false);
+  m.key = 'A'; m.stopPlay();
+  const el = makeEl();
+  m.content(el);
+  // 选调行: label + 12 调,A 高亮
+  const keyRow = el.children[0];
+  assert.strictEqual(keyRow.children.length, 13);
+  assert.ok(keyRow.children[10].className.includes('on')); // A
+  assert.ok(!keyRow.children[5].className.includes('on')); // E
+  // 播放按钮
+  assert.strictEqual(el.children[1].textContent, '▶ 播放整曲');
+  // 12 小节网格: 第1小节 A7/I7,第2 D7,第9 E7
+  const grid = el.children[2];
+  assert.strictEqual(grid.children.length, 12);
+  assert.ok(grid.children[0].innerHTML.includes('第 1 小节 · I7'));
+  assert.ok(grid.children[0].innerHTML.includes('A7'));
+  assert.ok(grid.children[1].innerHTML.includes('D7'));
+  assert.ok(grid.children[8].innerHTML.includes('E7'));
+  // 布鲁斯音阶: A C D D# E G
+  assert.ok(el.children[3].textContent.includes('布鲁斯音阶'));
+  const scRow = el.children[4];
+  assert.deepStrictEqual(scRow.children.map(c => c.textContent), ['A', 'C', 'D', 'D#', 'E', 'G']);
+  // 介绍
+  assert.strictEqual(el.children[5].children[0].textContent, '十二小节布鲁斯是什么');
+  // 换 E 调: 网格第 1 小节变 E7
+  keyRow.children[5].onclick();
+  assert.strictEqual(m.key, 'E');
+  const el2 = makeEl();
+  m.content(el2);
+  assert.ok(el2.children[2].children[0].innerHTML.includes('E7'));
+  assert.deepStrictEqual(el2.children[4].children.map(c => c.textContent), ['E', 'G', 'A', 'A#', 'B', 'D']);
+  // 整曲播放: 12 个定时器,停止后清空
+  m.playAll();
+  assert.strictEqual(m.playing, true);
+  assert.strictEqual(m.timers.length, 12);
+  m.stopPlay();
+  assert.strictEqual(m.playing, false);
+  assert.strictEqual(m.timers.length, 0);
+  assert.strictEqual(m.playIdx, -1);
+  m.key = 'A';
+  state.mode = 'guess';
+});
+
 // ---- 音阶指型: 注册、选择器、高亮与把位过滤 ----
 test('scale: 挂 tools 组,音阶/把位按钮,把位窗口过滤高亮', () => {
   state.mode = 'scale';

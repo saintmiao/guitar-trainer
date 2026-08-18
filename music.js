@@ -324,7 +324,21 @@ const Music = (() => {
     });
   }
 
-  return { NOTE_NAMES, NATURAL_NOTES, KEYS, STRING_OPEN_NOTE, noteIndex, pitchName, midiNote, frequency, degreeLabel, CHORD_TYPES, chordNotes, CHORD_SHAPES, BARRE_SHAPES, chordShape, chordShapes, candidatePositions, generateGuessNote, generateFindNote, generateChordQuiz, diatonicChords, SCALES, scaleNotes, scalePositions, scaleSequence, CIRCLE_FIFTHS, KEY_SIGNATURES, KEY_ALIAS, relativeMinor, relativeMajor, minorDiatonicChords };
+  // 十二小节布鲁斯(快速换 IV 的常见形式): 每小节 I/IV/V,全用属七和弦
+  const BLUES_12BAR = ['I', 'IV', 'I', 'I', 'IV', 'IV', 'I', 'I', 'V', 'IV', 'I', 'V'];
+  const BLUES_DEGREE_ROOT = { I: 0, IV: 5, V: 7 };
+
+  // 返回 12 个小节 {bar, degree, root, name, notes};非法调返回 null
+  function bluesChords(key) {
+    if (!NOTE_NAMES.includes(key)) return null;
+    const k = noteIndex(key);
+    return BLUES_12BAR.map((d, i) => {
+      const root = NOTE_NAMES[(k + BLUES_DEGREE_ROOT[d]) % 12];
+      return { bar: i + 1, degree: d + '7', root, name: root + '7', notes: chordNotes(root, '7') };
+    });
+  }
+
+  return { NOTE_NAMES, NATURAL_NOTES, KEYS, STRING_OPEN_NOTE, noteIndex, pitchName, midiNote, frequency, degreeLabel, CHORD_TYPES, chordNotes, CHORD_SHAPES, BARRE_SHAPES, chordShape, chordShapes, candidatePositions, generateGuessNote, generateFindNote, generateChordQuiz, diatonicChords, SCALES, scaleNotes, scalePositions, scaleSequence, CIRCLE_FIFTHS, KEY_SIGNATURES, KEY_ALIAS, relativeMinor, relativeMajor, minorDiatonicChords, bluesChords };
 })();
 
 if (typeof module !== 'undefined' && module.exports) module.exports = Music;

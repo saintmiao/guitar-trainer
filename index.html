@@ -126,6 +126,13 @@
   .c5-detail { padding-top: 6px; }
   .c5-intro p { margin: 6px 0; font-size: 13px; line-height: 1.7; color: var(--muted); }
   .c5-intro b { color: var(--ink); }
+  .bl-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 12px 0; }
+  .bl-bar { background: #fff; border: 1.5px solid var(--chip); border-radius: 10px; padding: 10px 6px; text-align: center; cursor: pointer; transition: all .12s; }
+  .bl-bar:hover { border-color: var(--ink); }
+  .bl-bar b { display: block; font-size: 17px; margin-top: 2px; }
+  .bl-bar span { font-size: 11px; color: var(--muted); }
+  .bl-bar.on { background: var(--ink); border-color: var(--ink); color: #fff; }
+  .bl-bar.on span { color: #bbb; }
   .iv-cols { display: flex; gap: 24px; flex-wrap: wrap; align-items: flex-start; }
   .iv-col { flex: 1 1 470px; min-width: 0; } /* 宽屏左右并排,放不下时换行上下排 */
   .iv-compact { grid-template-columns: 40px 76px 64px 76px 1fr; }
@@ -1265,6 +1272,109 @@
         '<b>顺时针 = 上行纯五度</b>,每步多一个升号(C 无升降 → G 1♯ → D 2♯ → A 3♯ …);<b>逆时针 = 下行纯五度</b>,每步多一个降号(C → F 1♭ → B♭ 2♭ …)。',
         '<b>内圈是关系小调</b>:与对应大调共用同一组音、同一调号,只是主音不同(如 C 大调 ↔ A 小调)。',
         '主调左右两个邻居就是它的 <b>IV(下属)和 V(属)</b>——最常见的 I–IV–V 进行在圈上永远相邻;圈上离得越近的调共有和弦越多,<b>转调越自然</b>。',
+      ].forEach(html => {
+        const p = document.createElement('p');
+        p.innerHTML = html;
+        intro.appendChild(p);
+      });
+      el.appendChild(intro);
+    },
+  };
+
+  // ---------- 模式: 十二小节布鲁斯 ----------
+  modes.blues = {
+    name: '十二小节布鲁斯',
+    group: 'theory',
+    board: false,
+    controls: false,
+    key: 'A',
+    playing: false,
+    playIdx: -1,
+    timers: [],
+    start() { this.stopPlay(); setMessage('', ''); },
+    questionHTML() {
+      return `十二小节布鲁斯 · ${this.key} 调<div class="hint">I7–IV7–V7 三个属七和弦撑起 12 小节循环 · 点击小节试听</div>`;
+    },
+    playChord(root) {
+      const type = Music.CHORD_TYPES.find(t => t.symbol === '7');
+      const rootSemis = Music.noteIndex(root);
+      type.intervals.forEach((iv, i) => playFreq(MIDI_C4_FREQ * Math.pow(2, (rootSemis + iv) / 12), i * 0.06));
+    },
+    playAll() {
+      this.stopPlay();
+      this.playing = true;
+      Music.bluesChords(this.key).forEach((c, i) => {
+        this.timers.push(setTimeout(() => {
+          if (state.mode !== 'blues') return;
+          this.playIdx = i;
+          this.playChord(c.root);
+          if (i === 11) { this.playing = false; this.playIdx = -1; }
+          render();
+        }, i * 900));
+      });
+    },
+    stopPlay() {
+      this.timers.forEach(clearTimeout);
+      this.timers = [];
+      this.playing = false;
+      this.playIdx = -1;
+    },
+    content(el) {
+      const keyRow = document.createElement('div');
+      keyRow.className = 'pick-row dia-keys';
+      const lab = document.createElement('label');
+      lab.textContent = '调';
+      keyRow.appendChild(lab);
+      Music.KEYS.forEach(k => {
+        const b = document.createElement('button');
+        b.className = 'pick-btn root' + (k === this.key ? ' on' : '');
+        b.textContent = k;
+        b.onclick = () => { this.key = k; this.stopPlay(); render(); };
+        keyRow.appendChild(b);
+      });
+      el.appendChild(keyRow);
+      const playBtn = document.createElement('button');
+      playBtn.className = 'ans-btn';
+      playBtn.textContent = this.playing ? '■ 停止' : '▶ 播放整曲';
+      playBtn.onclick = () => { if (this.playing) this.stopPlay(); else this.playAll(); render(); };
+      el.appendChild(playBtn);
+      // 12 小节网格: 第N小节 · 级数 + 和弦名
+      const grid = document.createElement('div');
+      grid.className = 'bl-grid';
+      for (const c of Music.bluesChords(this.key)) {
+        const cell = document.createElement('button');
+        cell.className = 'bl-bar' + (this.playIdx === c.bar - 1 ? ' on' : '');
+        cell.innerHTML = `<span>第 ${c.bar} 小节 · ${c.degree}</span><b>${c.name}</b>`;
+        cell.onclick = () => this.playChord(c.root);
+        grid.appendChild(cell);
+      }
+      el.appendChild(grid);
+      // 即兴用布鲁斯音阶
+      const scLabel = document.createElement('div');
+      scLabel.className = 'c5-sec';
+      scLabel.textContent = `即兴用 ${this.key} 布鲁斯音阶(1 ♭3 4 ♭5 5 ♭7)· 点击试听`;
+      el.appendChild(scLabel);
+      const scRow = document.createElement('div');
+      scRow.className = 'pick-row';
+      Music.scaleNotes(this.key, 'blues').forEach(n => {
+        const b = document.createElement('button');
+        b.className = 'pick-btn';
+        b.textContent = n;
+        b.onclick = () => playFreq(MIDI_C4_FREQ * Math.pow(2, Music.noteIndex(n) / 12));
+        scRow.appendChild(b);
+      });
+      el.appendChild(scRow);
+      // 结构科普
+      const intro = document.createElement('div');
+      intro.className = 'iv-deg c5-intro';
+      const ih = document.createElement('div');
+      ih.className = 'iv-h';
+      ih.textContent = '十二小节布鲁斯是什么';
+      intro.appendChild(ih);
+      [
+        '布鲁斯最经典的和声框架: <b>12 个小节一个循环</b>,只用 I7、IV7、V7 三个<b>属七和弦</b>,无数布鲁斯/摇滚歌曲都套这个骨架。',
+        '<b>第 9~12 小节是回转(turnaround)</b>: V7 → IV7 → I7 → V7,最后停在 V7 上制造张力,把音乐推回下一轮的第 1 小节。',
+        '即兴独奏用<b>同主音小调布鲁斯音阶</b>(1 ♭3 4 ♭5 5 ♭7): 在大调属七背景上用小调音阶,大三度与小三度的碰撞正是"蓝味"的来源。',
       ].forEach(html => {
         const p = document.createElement('p');
         p.innerHTML = html;
