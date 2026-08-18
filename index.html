@@ -1243,12 +1243,6 @@
         chipRow.appendChild(b);
       }
       box.appendChild(chipRow);
-      const setKey = document.createElement('button');
-      setKey.className = 'ans-btn';
-      setKey.style.marginTop = '10px';
-      setKey.textContent = `其他练习也切到 ${this.sel} 调`;
-      setKey.onclick = () => { state.key = this.sel; saveSettings(); setMessage(`✓ 其他页面已切到 ${this.sel} 调`, 'ok'); };
-      box.appendChild(setKey);
       el.appendChild(box);
       // 五度圈介绍
       const intro = document.createElement('div');

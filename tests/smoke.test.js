@@ -650,10 +650,7 @@ test('circle: 挂 theory 组,board=false,12 调环 + 详情与设主调', () => 
   assert.strictEqual(chipRow.children.length, 7);
   assert.strictEqual(chipRow.children[0].textContent, 'G');
   assert.strictEqual(chipRow.children[6].textContent, 'F#dim');
-  // 切全局调按钮
-  assert.ok(detail.children[5].textContent.includes('G'));
-  detail.children[5].onclick();
-  assert.strictEqual(state.key, 'G');
+  assert.strictEqual(detail.children.length, 5); // 标题 + 2 小标题 + 音阶 + 和弦,无其他按钮
   // 五度圈介绍
   const intro = el2.children[2];
   assert.strictEqual(intro.children[0].textContent, '五度圈是什么');
