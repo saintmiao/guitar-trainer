@@ -112,7 +112,17 @@
   .ch-row { grid-template-columns: 116px 158px 104px 1fr; }
   .iv-feel { color: var(--muted); }
   .chord-diagram { display: flex; justify-content: center; cursor: pointer; }
-  .chord-picker { display: flex; gap: 18px; justify-content: flex-start; align-items: center; flex-wrap: wrap; margin-left: 22px; } /* 与控制条/指板的左边距(20+18)对齐 */
+  .chord-picker { display: flex; flex-direction: column; gap: 10px; align-items: flex-start; margin-left: 22px; } /* 与控制条/指板的左边距(20+18)对齐 */
+  .pick-row { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+  .pick-row > label { font-size: 12px; color: var(--muted); width: 30px; flex: none; }
+  .pick-btn {
+    padding: 5px 11px; border-radius: 9px; border: 1.5px solid var(--chip);
+    background: #fff; color: var(--ink); cursor: pointer; font-size: 13px; font-weight: 600;
+  }
+  .pick-btn:hover { border-color: var(--ink); }
+  .pick-btn.on { background: var(--ink); border-color: var(--ink); color: #fff; }
+  .chord-formula { font-size: 22px; font-weight: 700; margin: 4px 0 2px 38px; letter-spacing: .5px; }
+  .chord-formula .sub { font-size: 14px; color: var(--muted); font-weight: 600; }
   .chord-diagrams { display: flex; gap: 20px; flex-wrap: wrap; justify-content: flex-start; margin-bottom: 14px; }
   .chord-card { padding: 4px 6px 2px; border-radius: 12px; }
   .chord-card.active { outline: 2.5px solid #FF8FB8; }
@@ -649,16 +659,32 @@
     start() { this.picked = null; setMessage('', ''); },
     questionEl(el) {
       el.innerHTML = '';
-      const row = document.createElement('div');
-      row.className = 'chord-picker';
-      row.appendChild(selectGroup('根音', Music.NOTE_NAMES.map(n => [n, n]), this.root, v => { this.root = v; this.picked = null; render(); }));
-      const typeGroup = selectGroup('类型', Music.CHORD_TYPES.map(t => [t.symbol, (this.root + t.symbol) + ' ' + t.name]), this.symbol, v => { this.symbol = v; this.picked = null; render(); });
-      const formula = document.createElement('span');
-      formula.className = 'hint';
-      formula.textContent = this.chordName() + ' = ' + this.notes().join(' ');
-      typeGroup.appendChild(formula); // 构成音跟在类型下拉后面,同行显示
-      row.appendChild(typeGroup);
-      el.appendChild(row);
+      const wrap = document.createElement('div');
+      wrap.className = 'chord-picker';
+      const btnRow = (labelText, items, current, on) => {
+        const r = document.createElement('div');
+        r.className = 'pick-row';
+        const lab = document.createElement('label');
+        lab.textContent = labelText;
+        r.appendChild(lab);
+        for (const [v, text] of items) {
+          const b = document.createElement('button');
+          b.className = 'pick-btn' + (v === current ? ' on' : '');
+          b.textContent = text;
+          b.onclick = () => { on(v); this.picked = null; render(); };
+          r.appendChild(b);
+        }
+        return r;
+      };
+      wrap.appendChild(btnRow('根音', Music.NOTE_NAMES.map(n => [n, n]), this.root, v => { this.root = v; }));
+      // 类型按钮: 中文名为主,后缀标记符号(大三无后缀)
+      wrap.appendChild(btnRow('类型', Music.CHORD_TYPES.map(t => [t.symbol, t.symbol ? t.name + ' ' + t.symbol : t.name]), this.symbol, v => { this.symbol = v; }));
+      const formula = document.createElement('div');
+      formula.className = 'chord-formula';
+      const typeName = Music.CHORD_TYPES.find(t => t.symbol === this.symbol).name;
+      formula.innerHTML = `${this.chordName()} <span class="sub">${typeName}</span> = ${this.notes().join(' ')}`;
+      wrap.appendChild(formula);
+      el.appendChild(wrap);
     },
     chordName() { return this.root + this.symbol; },
     notes() { return Music.chordNotes(this.root, this.symbol); },
