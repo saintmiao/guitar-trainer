@@ -122,6 +122,8 @@
   .c5-chip.acc { background: #FBF3E0; border-color: var(--gold); color: #B87700; }
   .c5-chip.acc span { color: #D19A26; }
   .c5-stagecol { flex: 0 1 360px; min-width: 300px; }
+  .c5-cols { gap: 56px; }
+  .c5-detail { padding-top: 6px; }
   .c5-intro p { margin: 6px 0; font-size: 13px; line-height: 1.7; color: var(--muted); }
   .c5-intro b { color: var(--ink); }
   .iv-cols { display: flex; gap: 24px; flex-wrap: wrap; align-items: flex-start; }
@@ -1196,7 +1198,7 @@
       const sigText = sig === 0 ? '无升降号' : Math.abs(sig) + ' 个' + (sig > 0 ? '升号' : '降号');
       const alias = Music.KEY_ALIAS[this.sel];
       const box = document.createElement('div');
-      box.className = 'iv-deg';
+      box.className = 'c5-detail';
       const title = document.createElement('div');
       title.className = 'iv-h';
       title.style.marginTop = '0';
@@ -1241,7 +1243,7 @@
       box.appendChild(chipRow);
       // 宽屏: 圈在左、详情在右;窄屏自动换行上下排
       const cols = document.createElement('div');
-      cols.className = 'iv-cols';
+      cols.className = 'iv-cols c5-cols';
       const stageCol = document.createElement('div');
       stageCol.className = 'c5-stagecol';
       stageCol.appendChild(stage);
