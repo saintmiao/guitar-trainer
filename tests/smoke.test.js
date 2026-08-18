@@ -638,13 +638,24 @@ test('circle: 挂 theory 组,board=false,12 调环 + 详情与设主调', () => 
   assert.ok(detail.children[0].textContent.includes('G 大调'));
   assert.ok(detail.children[0].textContent.includes('1 个升号'));
   assert.ok(detail.children[0].textContent.includes('Em'));
-  const chipRow = detail.children[1];
+  // 音阶构成: 7 格,G 大调的 F# 标 acc
+  const scaleBox = detail.children[1];
+  assert.strictEqual(scaleBox.children.length, 7);
+  assert.ok(scaleBox.children[6].innerHTML.includes('F#'));
+  assert.ok(scaleBox.children[6].className.includes('acc'));
+  assert.ok(!scaleBox.children[0].className.includes('acc'));
+  const chipRow = detail.children[2];
   assert.strictEqual(chipRow.children.length, 7);
   assert.strictEqual(chipRow.children[0].textContent, 'G');
   assert.strictEqual(chipRow.children[6].textContent, 'F#dim');
   // 设为主调
-  detail.children[2].onclick();
+  detail.children[3].onclick();
   assert.strictEqual(state.key, 'G');
+  // 五度圈介绍
+  const intro = el2.children[2];
+  assert.strictEqual(intro.children[0].textContent, '五度圈是什么');
+  assert.strictEqual(intro.children.length, 5); // 标题 + 4 段
+  assert.ok(intro.children[2].innerHTML.includes('顺时针'));
   state.key = 'C';
   state.mode = 'guess';
 });

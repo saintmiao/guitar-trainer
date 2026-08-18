@@ -116,6 +116,15 @@
   .c5-node.on { background: var(--ink); border-color: var(--ink); color: #fff; }
   .c5-min { width: 34px; height: 34px; margin: -17px 0 0 -17px; font-size: 11px; font-weight: 500; color: var(--muted); background: var(--cream); border: none; pointer-events: none; }
   .c5-center { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); font-size: 12px; color: var(--muted); pointer-events: none; }
+  .c5-scale { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin: 2px 0 12px; }
+  .c5-deg { text-align: center; padding: 7px 0 6px; border-radius: 8px; background: #fff; border: 1.5px solid var(--chip); cursor: pointer; transition: all .12s; }
+  .c5-deg:hover { border-color: var(--ink); }
+  .c5-deg b { display: block; font-size: 15px; }
+  .c5-deg span { font-size: 11px; color: var(--muted); }
+  .c5-deg.acc { background: #FBF3E0; border-color: var(--gold); }
+  .c5-deg.acc b { color: #B87700; }
+  .c5-intro p { margin: 6px 0; font-size: 13px; line-height: 1.7; color: var(--muted); }
+  .c5-intro b { color: var(--ink); }
   .iv-cols { display: flex; gap: 24px; flex-wrap: wrap; align-items: flex-start; }
   .iv-col { flex: 1 1 470px; min-width: 0; } /* 宽屏左右并排,放不下时换行上下排 */
   .iv-compact { grid-template-columns: 40px 76px 64px 76px 1fr; }
@@ -1191,6 +1200,17 @@
       title.style.marginTop = '0';
       title.textContent = `${alias ? alias + ' / ' : ''}${this.sel} 大调 · ${sigText} · 关系小调 ${Music.relativeMinor(this.sel)}`;
       box.appendChild(title);
+      // 音阶构成: 7 个音,上级数下音名,升降音高亮,点击试听
+      const scaleBox = document.createElement('div');
+      scaleBox.className = 'c5-scale';
+      Music.scaleNotes(this.sel, 'major').forEach((n, i) => {
+        const d = document.createElement('button');
+        d.className = 'c5-deg' + (n.includes('#') ? ' acc' : '');
+        d.innerHTML = `<span>${i + 1}</span><b>${n}</b>`;
+        d.onclick = () => playFreq(MIDI_C4_FREQ * Math.pow(2, Music.noteIndex(n) / 12));
+        scaleBox.appendChild(d);
+      });
+      box.appendChild(scaleBox);
       const chipRow = document.createElement('div');
       chipRow.className = 'pick-row';
       for (const c of Music.diatonicChords(this.sel)) {
@@ -1212,6 +1232,24 @@
       setKey.onclick = () => { state.key = this.sel; saveSettings(); setMessage(`✓ 已把 ${this.sel} 设为全局主调`, 'ok'); };
       box.appendChild(setKey);
       el.appendChild(box);
+      // 五度圈介绍
+      const intro = document.createElement('div');
+      intro.className = 'iv-deg c5-intro';
+      const ih = document.createElement('div');
+      ih.className = 'iv-h';
+      ih.textContent = '五度圈是什么';
+      intro.appendChild(ih);
+      [
+        '把 <b>12 个调按纯五度关系</b>排成一圈:相邻两调的音阶只差一个音,调号也只差一个升降号,所以记住圈的顺序就记住了所有调号。',
+        '<b>顺时针 = 上行纯五度</b>,每步多一个升号(C 无升降 → G 1♯ → D 2♯ → A 3♯ …);<b>逆时针 = 下行纯五度</b>,每步多一个降号(C → F 1♭ → B♭ 2♭ …)。',
+        '<b>内圈是关系小调</b>:与对应大调共用同一组音、同一调号,只是主音不同(如 C 大调 ↔ A 小调)。',
+        '主调左右两个邻居就是它的 <b>IV(下属)和 V(属)</b>——最常见的 I–IV–V 进行在圈上永远相邻;圈上离得越近的调共有和弦越多,<b>转调越自然</b>。',
+      ].forEach(html => {
+        const p = document.createElement('p');
+        p.innerHTML = html;
+        intro.appendChild(p);
+      });
+      el.appendChild(intro);
     },
   };
 
