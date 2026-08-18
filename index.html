@@ -659,7 +659,7 @@
     },
     chordName() { return this.root + this.symbol; },
     notes() { return Music.chordNotes(this.root, this.symbol); },
-    shapes() { return Music.chordShapes(this.root, this.symbol); },
+    shapes() { return Music.chordShapes(this.root, this.symbol, state.fretCount); },
     label(s, f) {
       const note = Music.pitchName(s, f);
       return this.notes().includes(note) ? cellLabel(s, f) : '';

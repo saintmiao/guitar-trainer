@@ -88,6 +88,7 @@ const Music = (() => {
   };
 
   // 可移动横按指型:rel 为相对品位(1=横按品),绝对品 = rel + base - 1
+  // E/A 型根音分别在 6/5 弦 rel1;C/G 型根音在 5/6 弦 rel4;D 型根音在 4 弦 rel1
   const BARRE_SHAPES = {
     E: {
       '':   { rel: [1, 3, 3, 2, 1, 1], fingers: [1, 3, 4, 2, 1, 1] },
@@ -101,25 +102,55 @@ const Music = (() => {
       '7':  { rel: ['x', 1, 3, 1, 3, 1], fingers: [null, 1, 3, 1, 2, 1] },
       'm7': { rel: ['x', 1, 3, 1, 2, 1], fingers: [null, 1, 3, 1, 2, 1] },
     },
+    C: {
+      '':   { rel: ['x', 4, 3, 1, 2, 1], fingers: [null, 4, 3, 1, 2, 1] },
+      '7':  { rel: ['x', 4, 3, 4, 2, 'x'], fingers: [null, 3, 2, 4, 1, null] },
+    },
+    G: {
+      '':   { rel: [4, 3, 1, 1, 1, 4], fingers: [3, 2, 1, 1, 1, 4] },
+      '7':  { rel: [4, 3, 1, 1, 1, 2], fingers: [3, 2, 1, 1, 1, 4] },
+    },
+    D: {
+      '':   { rel: ['x', 'x', 1, 3, 4, 3], fingers: [null, null, 1, 2, 4, 3] },
+      'm':  { rel: ['x', 'x', 1, 3, 4, 2], fingers: [null, null, 1, 2, 4, 3] },
+      '7':  { rel: ['x', 'x', 1, 3, 2, 3], fingers: [null, null, 1, 3, 2, 4] },
+      'm7': { rel: ['x', 'x', 1, 3, 2, 2], fingers: [null, null, 1, 3, 2, 2] },
+    },
   };
 
-  // 返回所有可用按法(最多3个:手工表 + E型横按 + A型横按),每个带 tag 标注;无按法返回 []
-  function chordShapes(root, symbol) {
+  // 各指型根音所在弦与相对品位偏移:base = 根音在该弦的绝对品位(0~11) - relOffset
+  const FORM_ROOT = {
+    E: { string: 6, relOffset: 0 },
+    A: { string: 5, relOffset: 0 },
+    C: { string: 5, relOffset: 3 },
+    G: { string: 6, relOffset: 3 },
+    D: { string: 4, relOffset: 0 },
+  };
+
+  function maxAbsFret(frets) {
+    return Math.max(...frets.filter(v => typeof v === 'number'));
+  }
+
+  // 返回所有可用按法(手工表 + 各指型及其 +12 品八度把位),每个带 tag 标注;无按法返回 []
+  // maxFret: 只保留最高按品不超过 maxFret 的按法(默认 12,以低把位为主;品数调大后高把位自动出现)
+  function chordShapes(root, symbol, maxFret = 12) {
     if (!NOTE_NAMES.includes(root)) return [];
     const out = [];
     const curated = CHORD_SHAPES[root + symbol];
-    if (curated) {
+    if (curated && maxAbsFret(curated.frets) <= maxFret) {
       out.push({ frets: curated.frets, fingers: curated.fingers, base: curated.base, tag: curated.base === 1 ? '开放按法' : curated.base + ' 品把位' });
     }
-    if (['', 'm', '7', 'm7'].includes(symbol)) {
-      const bases = { E: (noteIndex(root) - noteIndex('E') + 12) % 12, A: (noteIndex(root) - noteIndex('A') + 12) % 12 };
-      for (const form of ['E', 'A']) {
-        const base = bases[form];
-        if (base < 1 || base > 12) continue;
-        const shape = BARRE_SHAPES[form][symbol];
+    for (const [form, info] of Object.entries(FORM_ROOT)) {
+      const shape = BARRE_SHAPES[form][symbol];
+      if (!shape) continue;
+      const rootFret = (noteIndex(root) - noteIndex(STRING_OPEN_NOTE[info.string]) + 12) % 12;
+      const base0 = rootFret - info.relOffset;
+      for (const base of [base0, base0 + 12, base0 + 24]) {
+        if (base < 1) continue;
         const frets = shape.rel.map(v => v === 'x' ? 'x' : v + base - 1);
+        if (maxAbsFret(frets) > maxFret) continue;
         if (out.some(s => s.frets.every((v, i) => v === frets[i]))) continue; // 与已有按法重复(如 F 开放图 = E型1品)
-        out.push({ frets, fingers: shape.fingers, base, tag: form + ' 型横按·' + base + 'fr' });
+        out.push({ frets, fingers: shape.fingers, base, tag: form + ' 型·' + base + 'fr' });
       }
     }
     out.sort((x, y) => x.base - y.base);

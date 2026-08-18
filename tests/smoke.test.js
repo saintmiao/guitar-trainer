@@ -331,18 +331,32 @@ test('interval→reference: 切回指板模式后 board-wrap 无残留 iv-grid',
 });
 
 // ---- 和弦图: 有图时多张标注图横排在上,全板在下 ----
-test('chord: C 出 3 张带标注的按法图 + 全板', () => {
+test('chord: C 出 4 张带标注的按法图 + 全板', () => {
   state.mode = 'chord';
+  state.fretCount = 12;
   modes.chord.root = 'C';
   modes.chord.symbol = '';
   const el = makeEl();
   modes.chord.content(el);
   const row = el.children[0];
   assert.strictEqual(row.className, 'chord-diagrams');
-  assert.strictEqual(row.children.length, 3);
+  assert.strictEqual(row.children.length, 4);
   assert.ok(row.children[0].children[0].innerHTML.includes('<svg'));
-  assert.deepStrictEqual(row.children.map(c => c.children[1].textContent), ['开放按法', 'A 型横按·3fr', 'E 型横按·8fr']);
+  assert.deepStrictEqual(row.children.map(c => c.children[1].textContent), ['开放按法', 'A 型·3fr', 'G 型·5fr', 'E 型·8fr']);
   assert.strictEqual(el.children[1].id, 'fretboard');
+});
+
+// ---- 高把位: 品数调 24 后 C 出 9 张图 ----
+test('chord: 品数 24 时 C 出 9 张按法图(含八度高把位)', () => {
+  state.mode = 'chord';
+  modes.chord.root = 'C';
+  modes.chord.symbol = '';
+  state.fretCount = 24;
+  const el = makeEl();
+  modes.chord.content(el);
+  assert.strictEqual(el.children[0].children.length, 9);
+  assert.strictEqual(el.children[0].children[8].children[1].textContent, 'E 型·20fr');
+  state.fretCount = 12;
 });
 
 // ---- 按法点亮: 点的音属于哪张图,就点亮那张图的全板位置 ----

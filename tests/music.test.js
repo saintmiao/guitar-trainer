@@ -177,7 +177,8 @@ test('CHORD_SHAPES: 每个按法发音 ⊆ 构成音且含根音', () => {
 });
 
 test('BARRE_SHAPES: base=1 时发音 ⊆ 构成音且含根音', () => {
-  const roots = { E: 'F', A: 'A#' }; // E型 base1 根音=6弦1品=F;A型 base1 根音=5弦1品=A#
+  // base1 根音:E型=6弦1品 F,A型=5弦1品 A#,C型=5弦4品 C#,G型=6弦4品 G#,D型=4弦1品 D#
+  const roots = { E: 'F', A: 'A#', C: 'C#', G: 'G#', D: 'D#' };
   for (const [form, bySymbol] of Object.entries(Music.BARRE_SHAPES)) {
     for (const [symbol, shape] of Object.entries(bySymbol)) {
       const tones = Music.chordNotes(roots[form], symbol);
@@ -201,19 +202,31 @@ test('chordShape: 手工表 / 横按平移 / 回退', () => {
 });
 
 test('chordShapes: 多按法、标注、去重、排序', () => {
-  const c = Music.chordShapes('C', '');
-  assert.strictEqual(c.length, 3); // 开放 + A型3fr + E型8fr
-  assert.deepStrictEqual(c.map(s => s.tag), ['开放按法', 'A 型横按·3fr', 'E 型横按·8fr']);
+  const c = Music.chordShapes('C', ''); // 12品内: 开放 + A3 + G5 + E8(C型12fr/D型10fr 超出)
+  assert.deepStrictEqual(c.map(s => s.tag), ['开放按法', 'A 型·3fr', 'G 型·5fr', 'E 型·8fr']);
   assert.deepStrictEqual(c[1].frets, ['x', 3, 5, 5, 5, 3]);
-  assert.deepStrictEqual(c[2].frets, [8, 10, 10, 9, 8, 8]);
-  const f = Music.chordShapes('F', '');
-  assert.strictEqual(f.length, 2); // E型1品与开放图重复,被去掉
-  assert.deepStrictEqual(f.map(s => s.tag), ['开放按法', 'A 型横按·8fr']);
+  assert.deepStrictEqual(c[2].frets, [8, 7, 5, 5, 5, 8]); // G 型
+  assert.deepStrictEqual(c[3].frets, [8, 10, 10, 9, 8, 8]);
+  const f = Music.chordShapes('F', ''); // E型1品与开放图重复被去掉
+  assert.deepStrictEqual(f.map(s => s.tag), ['开放按法', 'D 型·3fr', 'C 型·5fr', 'A 型·8fr']);
+  assert.deepStrictEqual(f[1].frets, ['x', 'x', 3, 5, 6, 5]); // D 型
   const g5 = Music.chordShapes('G', '5'); // 5 和弦无横按指型,只有手工表
   assert.strictEqual(g5.length, 1);
   assert.strictEqual(g5[0].tag, '3 品把位');
   assert.deepStrictEqual(Music.chordShapes('C', 'aug'), []); // 无按法
   assert.deepStrictEqual(Music.chordShapes('H', ''), []); // 非法根音
+});
+
+test('chordShapes: maxFret 控制高把位,24品出八度阶梯', () => {
+  const c12 = Music.chordShapes('C', '', 12);
+  assert.ok(c12.every(s => Math.max(...s.frets.filter(v => typeof v === 'number')) <= 12));
+  const c24 = Music.chordShapes('C', '', 24);
+  assert.deepStrictEqual(c24.map(s => s.tag), [
+    '开放按法', 'A 型·3fr', 'G 型·5fr', 'E 型·8fr', 'D 型·10fr',
+    'C 型·12fr', 'A 型·15fr', 'G 型·17fr', 'E 型·20fr',
+  ]);
+  const c15 = Music.chordShapes('C', '', 15); // C 型 12fr(最高15品)刚好进来
+  assert.deepStrictEqual(c15.map(s => s.tag), ['开放按法', 'A 型·3fr', 'G 型·5fr', 'E 型·8fr', 'D 型·10fr', 'C 型·12fr']);
 });
 
 // 和弦图只画 4 品窗口:所有按品(非空弦)相对 base 必须落在 1~4
