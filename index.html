@@ -110,6 +110,12 @@
   .dia-row { grid-template-columns: 72px 90px 70px 1fr; }
   .dia-deg { color: var(--muted); }
   .dia-keys { margin: 4px 0 12px; }
+  .c5-stage { position: relative; width: 340px; height: 340px; margin: 6px auto 16px; }
+  .c5-node { position: absolute; left: 50%; top: 50%; width: 46px; height: 46px; margin: -23px 0 0 -23px; border-radius: 50%; border: 1.5px solid var(--chip); background: #fff; font-size: 14px; font-weight: 700; cursor: pointer; transition: all .12s; }
+  .c5-node:hover { border-color: var(--ink); }
+  .c5-node.on { background: var(--ink); border-color: var(--ink); color: #fff; }
+  .c5-min { width: 34px; height: 34px; margin: -17px 0 0 -17px; font-size: 11px; font-weight: 500; color: var(--muted); background: var(--cream); border: none; pointer-events: none; }
+  .c5-center { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); font-size: 12px; color: var(--muted); pointer-events: none; }
   .iv-cols { display: flex; gap: 24px; flex-wrap: wrap; align-items: flex-start; }
   .iv-col { flex: 1 1 470px; min-width: 0; } /* 宽屏左右并排,放不下时换行上下排 */
   .iv-compact { grid-template-columns: 40px 76px 64px 76px 1fr; }
@@ -1135,6 +1141,77 @@
       chordTable('顺阶三和弦', false);
       chordTable('顺阶七和弦', true);
       el.appendChild(cols);
+    },
+  };
+
+  // ---------- 模式: 五度圈 ----------
+  modes.circle = {
+    name: '五度圈',
+    group: 'theory',
+    board: false,
+    controls: false,
+    sel: 'C',
+    start() { setMessage('', ''); },
+    questionHTML() {
+      return '五度圈<div class="hint">顺时针每步上行纯五度、多一个升号 · 内圈为关系小调 · 点击任意调查看</div>';
+    },
+    content(el) {
+      const stage = document.createElement('div');
+      stage.className = 'c5-stage';
+      Music.CIRCLE_FIFTHS.forEach((k, i) => {
+        const a = i * 30;
+        const b = document.createElement('button');
+        b.className = 'c5-node' + (k === this.sel ? ' on' : '');
+        b.style.transform = `rotate(${a}deg) translateY(-146px) rotate(${-a}deg)`;
+        b.textContent = k;
+        b.onclick = () => { this.sel = k; render(); };
+        stage.appendChild(b);
+      });
+      Music.CIRCLE_FIFTHS.forEach((k, i) => {
+        const a = i * 30;
+        const m = document.createElement('button');
+        m.className = 'c5-node c5-min';
+        m.style.transform = `rotate(${a}deg) translateY(-96px) rotate(${-a}deg)`;
+        m.textContent = Music.relativeMinor(k);
+        stage.appendChild(m);
+      });
+      const center = document.createElement('div');
+      center.className = 'c5-center';
+      center.textContent = '五度圈';
+      stage.appendChild(center);
+      el.appendChild(stage);
+      // 详情: 调号 + 关系小调 + 顺阶三和弦(可试听) + 设为主调
+      const sig = Music.KEY_SIGNATURES[this.sel];
+      const sigText = sig === 0 ? '无升降号' : Math.abs(sig) + ' 个' + (sig > 0 ? '升号' : '降号');
+      const alias = Music.KEY_ALIAS[this.sel];
+      const box = document.createElement('div');
+      box.className = 'iv-deg';
+      const title = document.createElement('div');
+      title.className = 'iv-h';
+      title.style.marginTop = '0';
+      title.textContent = `${alias ? alias + ' / ' : ''}${this.sel} 大调 · ${sigText} · 关系小调 ${Music.relativeMinor(this.sel)}`;
+      box.appendChild(title);
+      const chipRow = document.createElement('div');
+      chipRow.className = 'pick-row';
+      for (const c of Music.diatonicChords(this.sel)) {
+        const type = Music.CHORD_TYPES.find(t => t.symbol === c.symbol);
+        const b = document.createElement('button');
+        b.className = 'pick-btn';
+        b.textContent = c.name;
+        b.onclick = () => {
+          const rootSemis = Music.noteIndex(c.root);
+          type.intervals.forEach((iv, i) => playFreq(MIDI_C4_FREQ * Math.pow(2, (rootSemis + iv) / 12), i * 0.13));
+        };
+        chipRow.appendChild(b);
+      }
+      box.appendChild(chipRow);
+      const setKey = document.createElement('button');
+      setKey.className = 'ans-btn';
+      setKey.style.marginTop = '10px';
+      setKey.textContent = `把 ${this.sel} 设为全局主调`;
+      setKey.onclick = () => { state.key = this.sel; saveSettings(); setMessage(`✓ 已把 ${this.sel} 设为全局主调`, 'ok'); };
+      box.appendChild(setKey);
+      el.appendChild(box);
     },
   };
 

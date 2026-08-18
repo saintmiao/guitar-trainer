@@ -615,6 +615,40 @@ test('seq: 挂 tools 组,三度模进分组高亮,推进/回退/钳位', () => {
   state.mode = 'guess';
 });
 
+// ---- 五度圈: 环形 12 调 + 详情联动 ----
+test('circle: 挂 theory 组,board=false,12 调环 + 详情与设主调', () => {
+  state.mode = 'circle';
+  const m = modes.circle;
+  assert.strictEqual(m.group, 'theory');
+  assert.strictEqual(m.board, false);
+  assert.strictEqual(m.controls, false);
+  m.sel = 'C';
+  const el = makeEl();
+  m.content(el);
+  const stage = el.children[0];
+  assert.strictEqual(stage.children.length, 25); // 12 大调 + 12 关系小调 + 中心字
+  assert.strictEqual(stage.children[0].textContent, 'C');
+  assert.strictEqual(stage.children[12].textContent, 'Am'); // 内圈首个 = C 的关系小调
+  // 点 G(外圈第 2 个)
+  stage.children[1].onclick();
+  assert.strictEqual(m.sel, 'G');
+  const el2 = makeEl();
+  m.content(el2);
+  const detail = el2.children[1];
+  assert.ok(detail.children[0].textContent.includes('G 大调'));
+  assert.ok(detail.children[0].textContent.includes('1 个升号'));
+  assert.ok(detail.children[0].textContent.includes('Em'));
+  const chipRow = detail.children[1];
+  assert.strictEqual(chipRow.children.length, 7);
+  assert.strictEqual(chipRow.children[0].textContent, 'G');
+  assert.strictEqual(chipRow.children[6].textContent, 'F#dim');
+  // 设为主调
+  detail.children[2].onclick();
+  assert.strictEqual(state.key, 'G');
+  state.key = 'C';
+  state.mode = 'guess';
+});
+
 // ---- 音阶指型: 注册、选择器、高亮与把位过滤 ----
 test('scale: 挂 tools 组,音阶/把位按钮,把位窗口过滤高亮', () => {
   state.mode = 'scale';

@@ -289,7 +289,20 @@ const Music = (() => {
     return out;
   }
 
-  return { NOTE_NAMES, NATURAL_NOTES, KEYS, STRING_OPEN_NOTE, noteIndex, pitchName, midiNote, frequency, degreeLabel, CHORD_TYPES, chordNotes, CHORD_SHAPES, BARRE_SHAPES, chordShape, chordShapes, candidatePositions, generateGuessNote, generateFindNote, generateChordQuiz, diatonicChords, SCALES, scaleNotes, scalePositions, scaleSequence };
+  // 五度圈: 从 C 起顺时针每步上行纯五度(+7 半音)
+  const CIRCLE_FIFTHS = ['C', 'G', 'D', 'A', 'E', 'B', 'F#', 'C#', 'G#', 'D#', 'A#', 'F'];
+  // 调号: 正数=升号数,负数=降号数(降号侧取常用写法,如 C# 按 D♭=5♭)
+  const KEY_SIGNATURES = { C: 0, G: 1, D: 2, A: 3, E: 4, B: 5, 'F#': 6, 'C#': -5, 'G#': -4, 'D#': -3, 'A#': -2, F: -1 };
+  // 降号侧常用同音异名
+  const KEY_ALIAS = { 'C#': 'D♭', 'G#': 'A♭', 'D#': 'E♭', 'A#': 'B♭', 'F#': 'G♭' };
+
+  // 关系小调: 主音下行小三度(+9 半音)
+  function relativeMinor(key) {
+    if (!NOTE_NAMES.includes(key)) return null;
+    return NOTE_NAMES[(noteIndex(key) + 9) % 12] + 'm';
+  }
+
+  return { NOTE_NAMES, NATURAL_NOTES, KEYS, STRING_OPEN_NOTE, noteIndex, pitchName, midiNote, frequency, degreeLabel, CHORD_TYPES, chordNotes, CHORD_SHAPES, BARRE_SHAPES, chordShape, chordShapes, candidatePositions, generateGuessNote, generateFindNote, generateChordQuiz, diatonicChords, SCALES, scaleNotes, scalePositions, scaleSequence, CIRCLE_FIFTHS, KEY_SIGNATURES, KEY_ALIAS, relativeMinor };
 })();
 
 if (typeof module !== 'undefined' && module.exports) module.exports = Music;

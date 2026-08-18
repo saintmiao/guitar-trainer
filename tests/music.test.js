@@ -337,4 +337,23 @@ test('generateChordQuiz: 结构与 rng 确定性', () => {
   }
 });
 
+test('五度圈: 顺序每步 +7 半音,调号与关系小调', () => {
+  assert.strictEqual(Music.CIRCLE_FIFTHS.length, 12);
+  for (let i = 0; i < 12; i++) {
+    const cur = Music.noteIndex(Music.CIRCLE_FIFTHS[i]);
+    const nxt = Music.noteIndex(Music.CIRCLE_FIFTHS[(i + 1) % 12]);
+    assert.strictEqual((nxt - cur + 12) % 12, 7, Music.CIRCLE_FIFTHS[i] + ' → 应为纯五度');
+  }
+  assert.strictEqual(Music.KEY_SIGNATURES['C'], 0);
+  assert.strictEqual(Music.KEY_SIGNATURES['G'], 1);
+  assert.strictEqual(Music.KEY_SIGNATURES['F#'], 6);
+  assert.strictEqual(Music.KEY_SIGNATURES['F'], -1);
+  assert.strictEqual(Music.KEY_SIGNATURES['G#'], -4); // 按 A♭
+  assert.strictEqual(Music.relativeMinor('C'), 'Am');
+  assert.strictEqual(Music.relativeMinor('G'), 'Em');
+  assert.strictEqual(Music.relativeMinor('F'), 'Dm');
+  assert.strictEqual(Music.relativeMinor('H'), null);
+  assert.strictEqual(Music.KEY_ALIAS['C#'], 'D♭');
+});
+
 console.log(`\n${passed} tests passed`);
