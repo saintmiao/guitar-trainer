@@ -448,7 +448,7 @@
   function chordDiagramEl(shape) {
     const L = 30, T = 34, SW = 26, FH = 36, W = 180, H = 188;
     const X = i => L + i * SW;
-    let s = `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">`;
+    let s = `<svg viewBox="-14 0 ${W + 14} ${H}" width="${W + 14}" height="${H}">`; // 左侧留出两位数把位标注(如 10fr)的空间
     for (let i = 0; i < 6; i++) s += `<line x1="${X(i)}" y1="${T}" x2="${X(i)}" y2="${T + 4 * FH}" stroke="#1A1A1A" stroke-width="1.5"/>`;
     for (let f = 0; f <= 4; f++) s += `<line x1="${L}" y1="${T + f * FH}" x2="${L + 5 * SW}" y2="${T + f * FH}" stroke="#1A1A1A" stroke-width="${f === 0 && shape.base === 1 ? 4 : 1.5}"/>`;
     for (let i = 0; i < 6; i++) {
