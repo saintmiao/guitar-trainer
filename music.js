@@ -218,7 +218,32 @@ const Music = (() => {
     return { note, targetStrings, targets, allPositions };
   }
 
-  return { NOTE_NAMES, NATURAL_NOTES, KEYS, STRING_OPEN_NOTE, noteIndex, pitchName, midiNote, frequency, degreeLabel, CHORD_TYPES, chordNotes, CHORD_SHAPES, BARRE_SHAPES, chordShape, chordShapes, candidatePositions, generateGuessNote, generateFindNote };
+  // 大调顺阶和弦:根音沿自然大调音阶,性质按 I ii iii IV V vi vii°
+  const MAJOR_SCALE = [0, 2, 4, 5, 7, 9, 11];
+  const DIATONIC = {
+    triad: [
+      { degree: 'I', symbol: '' }, { degree: 'ii', symbol: 'm' }, { degree: 'iii', symbol: 'm' },
+      { degree: 'IV', symbol: '' }, { degree: 'V', symbol: '' }, { degree: 'vi', symbol: 'm' },
+      { degree: 'vii°', symbol: 'dim' },
+    ],
+    seventh: [
+      { degree: 'Imaj7', symbol: 'maj7' }, { degree: 'iim7', symbol: 'm7' }, { degree: 'iiim7', symbol: 'm7' },
+      { degree: 'IVmaj7', symbol: 'maj7' }, { degree: 'V7', symbol: '7' }, { degree: 'vim7', symbol: 'm7' },
+      { degree: 'viiø7', symbol: 'm7♭5' },
+    ],
+  };
+
+  // 返回 key 大调的 7 个顺阶和弦 {degree, num, root, symbol, name, notes};非法调返回 null
+  function diatonicChords(key, sevenths = false) {
+    if (!NOTE_NAMES.includes(key)) return null;
+    const k = noteIndex(key);
+    return DIATONIC[sevenths ? 'seventh' : 'triad'].map((c, i) => {
+      const root = NOTE_NAMES[(k + MAJOR_SCALE[i]) % 12];
+      return { degree: c.degree, num: i + 1, root, symbol: c.symbol, name: root + c.symbol, notes: chordNotes(root, c.symbol) };
+    });
+  }
+
+  return { NOTE_NAMES, NATURAL_NOTES, KEYS, STRING_OPEN_NOTE, noteIndex, pitchName, midiNote, frequency, degreeLabel, CHORD_TYPES, chordNotes, CHORD_SHAPES, BARRE_SHAPES, chordShape, chordShapes, candidatePositions, generateGuessNote, generateFindNote, diatonicChords };
 })();
 
 if (typeof module !== 'undefined' && module.exports) module.exports = Music;

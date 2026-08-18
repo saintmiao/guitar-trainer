@@ -271,4 +271,21 @@ test('按法窗口: 所有按品相对 base 落在 1~4', () => {
   }
 });
 
+test('diatonicChords: C 大调顺阶三和弦', () => {
+  const d = Music.diatonicChords('C');
+  assert.deepStrictEqual(d.map(c => c.name), ['C', 'Dm', 'Em', 'F', 'G', 'Am', 'Bdim']);
+  assert.deepStrictEqual(d.map(c => c.degree), ['I', 'ii', 'iii', 'IV', 'V', 'vi', 'vii°']);
+  assert.deepStrictEqual(d.map(c => c.num), [1, 2, 3, 4, 5, 6, 7]);
+  assert.deepStrictEqual(d[1].notes, ['D', 'F', 'A']);
+  assert.deepStrictEqual(d[6].notes, ['B', 'D', 'F']);
+});
+
+test('diatonicChords: 七和弦与其他调', () => {
+  const g7 = Music.diatonicChords('G', true);
+  assert.deepStrictEqual(g7.map(c => c.name), ['Gmaj7', 'Am7', 'Bm7', 'Cmaj7', 'D7', 'Em7', 'F#m7♭5']);
+  const e = Music.diatonicChords('E'); // 验证跨八度回绕
+  assert.deepStrictEqual(e.map(c => c.root), ['E', 'F#', 'G#', 'A', 'B', 'C#', 'D#']);
+  assert.strictEqual(Music.diatonicChords('H'), null);
+});
+
 console.log(`\n${passed} tests passed`);
