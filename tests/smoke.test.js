@@ -541,13 +541,13 @@ test('diatonic: 12 调按钮 + 三/七和弦两表并排,点按钮换调', () =>
 });
 
 // ---- 模进练习: 分组高亮与推进 ----
-test('seq: 挂 quiz 组,三度模进分组高亮,推进/回退/钳位', () => {
+test('seq: 挂 tools 组,三度模进分组高亮,推进/回退/钳位', () => {
   state.mode = 'seq';
   state.key = 'C';
   state.fretCount = 12;
   const m = modes.seq;
   m.scaleId = 'majorPent'; m.pos = 0; m.size = 3; m.idx = 0;
-  assert.strictEqual(m.group, 'quiz');
+  assert.strictEqual(m.group, 'tools');
   assert.strictEqual(m.sequence().length, 12); // C 大调五声把位1: 每弦 2 音 × 6 弦
   assert.strictEqual(m.total(), 10);
   // 第1组: (6,0)(6,3)(5,0)
