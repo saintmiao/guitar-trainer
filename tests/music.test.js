@@ -210,9 +210,14 @@ test('chordShapes: 多按法、标注、去重、排序', () => {
   const f = Music.chordShapes('F', ''); // E型1品与开放图重复被去掉
   assert.deepStrictEqual(f.map(s => s.tag), ['开放按法', 'D 型·3fr', 'C 型·5fr', 'A 型·8fr']);
   assert.deepStrictEqual(f[1].frets, ['x', 'x', 3, 5, 6, 5]); // D 型
-  const g5 = Music.chordShapes('G', '5'); // 5 和弦无横按指型,只有手工表
-  assert.strictEqual(g5.length, 1);
-  assert.strictEqual(g5[0].tag, '3 品把位');
+  const g5 = Music.chordShapes('G', '5'); // E型3品与手工表 G5 重复被去掉,剩 D/A 型
+  assert.deepStrictEqual(g5.map(s => s.tag), ['3 品把位', 'D 型·5fr', 'A 型·10fr']);
+  assert.deepStrictEqual(g5[1].frets, ['x', 'x', 5, 7, 8, 'x']);
+  const cmaj7 = Music.chordShapes('C', 'maj7'); // 12品内: 开放 + A3 + G5 + E8 + D10
+  assert.deepStrictEqual(cmaj7.map(s => s.tag), ['开放按法', 'A 型·3fr', 'G 型·5fr', 'E 型·8fr', 'D 型·10fr']);
+  const cmaj7_15 = Music.chordShapes('C', 'maj7', 15); // C 型 12fr 进来
+  assert.strictEqual(cmaj7_15.length, 6);
+  assert.strictEqual(cmaj7_15[5].tag, 'C 型·12fr');
   assert.deepStrictEqual(Music.chordShapes('C', 'aug'), []); // 无按法
   assert.deepStrictEqual(Music.chordShapes('H', ''), []); // 非法根音
 });

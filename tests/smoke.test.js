@@ -359,6 +359,20 @@ test('chord: 品数 24 时 C 出 9 张按法图(含八度高把位)', () => {
   state.fretCount = 12;
 });
 
+// ---- maj7 横按指型: Cmaj7 出 5 张图 ----
+test('chord: Cmaj7 出 5 张按法图(开放 + A/G/E/D 型)', () => {
+  state.mode = 'chord';
+  state.fretCount = 12;
+  modes.chord.root = 'C';
+  modes.chord.symbol = 'maj7';
+  const el = makeEl();
+  modes.chord.content(el);
+  const row = el.children[0];
+  assert.strictEqual(row.children.length, 5);
+  assert.deepStrictEqual(row.children.map(c => c.children[1].textContent),
+    ['开放按法', 'A 型·3fr', 'G 型·5fr', 'E 型·8fr', 'D 型·10fr']);
+});
+
 // ---- 按法点亮: 点的音属于哪张图,就点亮那张图的全板位置 ----
 test('chord: 点 3弦2品 点亮开放 D 的四个位置,再点取消', () => {
   state.mode = 'chord';
