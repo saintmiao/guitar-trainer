@@ -356,4 +356,19 @@ test('五度圈: 顺序每步 +7 半音,调号与关系小调', () => {
   assert.strictEqual(Music.KEY_ALIAS['C#'], 'D♭');
 });
 
+test('关系大调与小调顺阶三和弦', () => {
+  assert.strictEqual(Music.relativeMajor('A'), 'C');
+  assert.strictEqual(Music.relativeMajor('E'), 'G');
+  assert.strictEqual(Music.relativeMajor('D'), 'F');
+  assert.strictEqual(Music.relativeMajor('H'), null);
+  const a = Music.minorDiatonicChords('A');
+  assert.deepStrictEqual(a.map(c => c.name), ['Am', 'Bdim', 'C', 'Dm', 'Em', 'F', 'G']);
+  assert.deepStrictEqual(a.map(c => c.degree), ['i', 'ii°', 'III', 'iv', 'v', 'VI', 'VII']);
+  assert.deepStrictEqual(a[1].notes, ['B', 'D', 'F']);
+  // 与关系大调同一份和弦,只是从 vi 开始重新编号
+  const cMaj = Music.diatonicChords('C').map(c => c.name);
+  assert.deepStrictEqual(a.map(c => c.name), cMaj.slice(5).concat(cMaj.slice(0, 5)));
+  assert.strictEqual(Music.minorDiatonicChords('H'), null);
+});
+
 console.log(`\n${passed} tests passed`);

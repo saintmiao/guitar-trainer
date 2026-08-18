@@ -638,24 +638,47 @@ test('circle: 挂 theory 组,board=false,12 调环 + 详情与设主调', () => 
   assert.ok(detail.children[0].textContent.includes('G 大调'));
   assert.ok(detail.children[0].textContent.includes('1 个升号'));
   assert.ok(detail.children[0].textContent.includes('Em'));
+  assert.strictEqual(detail.children[1].textContent, '大调音阶 · 点击试听');
   // 音阶构成: 7 格,G 大调的 F# 标 acc
-  const scaleBox = detail.children[1];
+  const scaleBox = detail.children[2];
   assert.strictEqual(scaleBox.children.length, 7);
   assert.ok(scaleBox.children[6].innerHTML.includes('F#'));
   assert.ok(scaleBox.children[6].className.includes('acc'));
   assert.ok(!scaleBox.children[0].className.includes('acc'));
-  const chipRow = detail.children[2];
+  assert.strictEqual(detail.children[3].textContent, '顺阶三和弦 · 点击试听');
+  const chipRow = detail.children[4];
   assert.strictEqual(chipRow.children.length, 7);
   assert.strictEqual(chipRow.children[0].textContent, 'G');
   assert.strictEqual(chipRow.children[6].textContent, 'F#dim');
-  // 设为主调
-  detail.children[3].onclick();
+  // 切全局调按钮
+  assert.ok(detail.children[5].textContent.includes('G'));
+  detail.children[5].onclick();
   assert.strictEqual(state.key, 'G');
   // 五度圈介绍
   const intro = el2.children[2];
   assert.strictEqual(intro.children[0].textContent, '五度圈是什么');
   assert.strictEqual(intro.children.length, 5); // 标题 + 4 段
   assert.ok(intro.children[2].innerHTML.includes('顺时针'));
+  // 点内圈 Am → 小调详情
+  const el3 = makeEl();
+  m.sel = 'C'; m.minor = false;
+  m.content(el3);
+  el3.children[0].children[12].onclick(); // 内圈首个 = Am
+  assert.strictEqual(m.minor, true);
+  assert.strictEqual(m.sel, 'C');
+  const el4 = makeEl();
+  m.content(el4);
+  const d2 = el4.children[1];
+  assert.ok(d2.children[0].textContent.includes('A 小调'));
+  assert.ok(d2.children[0].textContent.includes('关系大调 C'));
+  assert.strictEqual(d2.children[1].textContent, '自然小调音阶 · 点击试听');
+  const sb2 = d2.children[2];
+  assert.strictEqual(sb2.children.length, 7);
+  assert.ok(sb2.children[2].innerHTML.includes('♭3'));
+  assert.ok(sb2.children[2].innerHTML.includes('C'));
+  const chips2 = d2.children[4];
+  assert.deepStrictEqual(chips2.children.map(c => c.textContent), ['Am', 'Bdim', 'C', 'Dm', 'Em', 'F', 'G']);
+  m.minor = false; m.sel = 'C';
   state.key = 'C';
   state.mode = 'guess';
 });

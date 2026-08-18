@@ -114,7 +114,9 @@
   .c5-node { position: absolute; left: 50%; top: 50%; width: 46px; height: 46px; margin: -23px 0 0 -23px; border-radius: 50%; border: 1.5px solid var(--chip); background: #fff; font-size: 14px; font-weight: 700; cursor: pointer; transition: all .12s; }
   .c5-node:hover { border-color: var(--ink); }
   .c5-node.on { background: var(--ink); border-color: var(--ink); color: #fff; }
-  .c5-min { width: 34px; height: 34px; margin: -17px 0 0 -17px; font-size: 11px; font-weight: 500; color: var(--muted); background: var(--cream); border: none; pointer-events: none; }
+  .c5-min { width: 34px; height: 34px; margin: -17px 0 0 -17px; font-size: 11px; font-weight: 500; color: var(--muted); background: var(--cream); border: none; cursor: pointer; }
+  .c5-min.on { color: #fff; }
+  .c5-sec { font-size: 12px; color: var(--muted); margin: 10px 0 6px; }
   .c5-center { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); font-size: 12px; color: var(--muted); pointer-events: none; }
   .c5-scale { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin: 2px 0 12px; }
   .c5-deg { text-align: center; padding: 7px 0 6px; border-radius: 8px; background: #fff; border: 1.5px solid var(--chip); cursor: pointer; transition: all .12s; }
@@ -1160,9 +1162,10 @@
     board: false,
     controls: false,
     sel: 'C',
+    minor: false,
     start() { setMessage('', ''); },
     questionHTML() {
-      return '五度圈<div class="hint">顺时针每步上行纯五度、多一个升号 · 内圈为关系小调 · 点击任意调查看</div>';
+      return '五度圈<div class="hint">顺时针每步上行纯五度、多一个升号 · 外圈大调、内圈关系小调,点击任意调查看</div>';
     },
     content(el) {
       const stage = document.createElement('div');
@@ -1170,18 +1173,19 @@
       Music.CIRCLE_FIFTHS.forEach((k, i) => {
         const a = i * 30;
         const b = document.createElement('button');
-        b.className = 'c5-node' + (k === this.sel ? ' on' : '');
+        b.className = 'c5-node' + (k === this.sel && !this.minor ? ' on' : '');
         b.style.transform = `rotate(${a}deg) translateY(-146px) rotate(${-a}deg)`;
         b.textContent = k;
-        b.onclick = () => { this.sel = k; render(); };
+        b.onclick = () => { this.sel = k; this.minor = false; render(); };
         stage.appendChild(b);
       });
       Music.CIRCLE_FIFTHS.forEach((k, i) => {
         const a = i * 30;
         const m = document.createElement('button');
-        m.className = 'c5-node c5-min';
+        m.className = 'c5-node c5-min' + (k === this.sel && this.minor ? ' on' : '');
         m.style.transform = `rotate(${a}deg) translateY(-96px) rotate(${-a}deg)`;
         m.textContent = Music.relativeMinor(k);
+        m.onclick = () => { this.sel = k; this.minor = true; render(); };
         stage.appendChild(m);
       });
       const center = document.createElement('div');
@@ -1189,7 +1193,9 @@
       center.textContent = '五度圈';
       stage.appendChild(center);
       el.appendChild(stage);
-      // 详情: 调号 + 关系小调 + 顺阶三和弦(可试听) + 设为主调
+      // 详情: 调号 + 音阶构成音 + 顺阶三和弦 + 切换全局调
+      const isMin = this.minor;
+      const minRoot = Music.relativeMinor(this.sel).slice(0, -1); // 关系小调主音,如 'A'
       const sig = Music.KEY_SIGNATURES[this.sel];
       const sigText = sig === 0 ? '无升降号' : Math.abs(sig) + ' 个' + (sig > 0 ? '升号' : '降号');
       const alias = Music.KEY_ALIAS[this.sel];
@@ -1198,22 +1204,34 @@
       const title = document.createElement('div');
       title.className = 'iv-h';
       title.style.marginTop = '0';
-      title.textContent = `${alias ? alias + ' / ' : ''}${this.sel} 大调 · ${sigText} · 关系小调 ${Music.relativeMinor(this.sel)}`;
+      title.textContent = isMin
+        ? `${minRoot} 小调 · ${sigText} · 关系大调 ${this.sel}`
+        : `${alias ? alias + ' / ' : ''}${this.sel} 大调 · ${sigText} · 关系小调 ${minRoot}m`;
       box.appendChild(title);
-      // 音阶构成: 7 个音,上级数下音名,升降音高亮,点击试听
+      const secLabel = t => {
+        const d = document.createElement('div');
+        d.className = 'c5-sec';
+        d.textContent = t;
+        box.appendChild(d);
+      };
+      // 音阶构成音: 7 格,上级数下音名,升降音高亮,点击试听
+      secLabel(isMin ? '自然小调音阶 · 点击试听' : '大调音阶 · 点击试听');
       const scaleBox = document.createElement('div');
       scaleBox.className = 'c5-scale';
-      Music.scaleNotes(this.sel, 'major').forEach((n, i) => {
+      const degrees = isMin ? ['1', '2', '♭3', '4', '5', '♭6', '♭7'] : ['1', '2', '3', '4', '5', '6', '7'];
+      Music.scaleNotes(isMin ? minRoot : this.sel, isMin ? 'minor' : 'major').forEach((n, i) => {
         const d = document.createElement('button');
         d.className = 'c5-deg' + (n.includes('#') ? ' acc' : '');
-        d.innerHTML = `<span>${i + 1}</span><b>${n}</b>`;
+        d.innerHTML = `<span>${degrees[i]}</span><b>${n}</b>`;
         d.onclick = () => playFreq(MIDI_C4_FREQ * Math.pow(2, Music.noteIndex(n) / 12));
         scaleBox.appendChild(d);
       });
       box.appendChild(scaleBox);
+      // 顺阶三和弦: 点击琶音试听
+      secLabel('顺阶三和弦 · 点击试听');
       const chipRow = document.createElement('div');
       chipRow.className = 'pick-row';
-      for (const c of Music.diatonicChords(this.sel)) {
+      for (const c of (isMin ? Music.minorDiatonicChords(minRoot) : Music.diatonicChords(this.sel))) {
         const type = Music.CHORD_TYPES.find(t => t.symbol === c.symbol);
         const b = document.createElement('button');
         b.className = 'pick-btn';
@@ -1228,8 +1246,8 @@
       const setKey = document.createElement('button');
       setKey.className = 'ans-btn';
       setKey.style.marginTop = '10px';
-      setKey.textContent = `把 ${this.sel} 设为全局主调`;
-      setKey.onclick = () => { state.key = this.sel; saveSettings(); setMessage(`✓ 已把 ${this.sel} 设为全局主调`, 'ok'); };
+      setKey.textContent = `其他练习也切到 ${this.sel} 调`;
+      setKey.onclick = () => { state.key = this.sel; saveSettings(); setMessage(`✓ 其他页面已切到 ${this.sel} 调`, 'ok'); };
       box.appendChild(setKey);
       el.appendChild(box);
       // 五度圈介绍

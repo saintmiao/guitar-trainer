@@ -302,7 +302,29 @@ const Music = (() => {
     return NOTE_NAMES[(noteIndex(key) + 9) % 12] + 'm';
   }
 
-  return { NOTE_NAMES, NATURAL_NOTES, KEYS, STRING_OPEN_NOTE, noteIndex, pitchName, midiNote, frequency, degreeLabel, CHORD_TYPES, chordNotes, CHORD_SHAPES, BARRE_SHAPES, chordShape, chordShapes, candidatePositions, generateGuessNote, generateFindNote, generateChordQuiz, diatonicChords, SCALES, scaleNotes, scalePositions, scaleSequence, CIRCLE_FIFTHS, KEY_SIGNATURES, KEY_ALIAS, relativeMinor };
+  // 关系大调: 小调主音上行小三度(+3 半音)
+  function relativeMajor(minorRoot) {
+    if (!NOTE_NAMES.includes(minorRoot)) return null;
+    return NOTE_NAMES[(noteIndex(minorRoot) + 3) % 12];
+  }
+
+  // 自然小调顺阶三和弦: i ii° III iv v VI VII
+  const NAT_MINOR_SCALE = [0, 2, 3, 5, 7, 8, 10];
+  const MINOR_DIATONIC_TRIAD = [
+    { degree: 'i', symbol: 'm' }, { degree: 'ii°', symbol: 'dim' }, { degree: 'III', symbol: '' },
+    { degree: 'iv', symbol: 'm' }, { degree: 'v', symbol: 'm' }, { degree: 'VI', symbol: '' }, { degree: 'VII', symbol: '' },
+  ];
+
+  function minorDiatonicChords(root) {
+    if (!NOTE_NAMES.includes(root)) return null;
+    const k = noteIndex(root);
+    return MINOR_DIATONIC_TRIAD.map((c, i) => {
+      const r = NOTE_NAMES[(k + NAT_MINOR_SCALE[i]) % 12];
+      return { degree: c.degree, num: i + 1, root: r, symbol: c.symbol, name: r + c.symbol, notes: chordNotes(r, c.symbol) };
+    });
+  }
+
+  return { NOTE_NAMES, NATURAL_NOTES, KEYS, STRING_OPEN_NOTE, noteIndex, pitchName, midiNote, frequency, degreeLabel, CHORD_TYPES, chordNotes, CHORD_SHAPES, BARRE_SHAPES, chordShape, chordShapes, candidatePositions, generateGuessNote, generateFindNote, generateChordQuiz, diatonicChords, SCALES, scaleNotes, scalePositions, scaleSequence, CIRCLE_FIFTHS, KEY_SIGNATURES, KEY_ALIAS, relativeMinor, relativeMajor, minorDiatonicChords };
 })();
 
 if (typeof module !== 'undefined' && module.exports) module.exports = Music;
