@@ -122,6 +122,7 @@
   .pick-btn:hover { border-color: var(--ink); }
   .pick-btn.on { background: var(--ink); border-color: var(--ink); color: #fff; }
   .pick-btn.type { font-weight: 400; } /* 中文名正常字重,符号后缀加粗 */
+  .pick-btn.root { width: 48px; padding-left: 0; padding-right: 0; text-align: center; } /* 根音按钮统一宽度 */
   .chord-formula { font-size: 22px; font-weight: 700; margin: 4px 0 2px 38px; letter-spacing: .5px; }
   .chord-formula .sub { font-size: 14px; color: var(--muted); font-weight: 600; }
   .chord-diagrams { display: flex; gap: 20px; flex-wrap: wrap; justify-content: flex-start; margin-bottom: 14px; }
@@ -662,7 +663,7 @@
       el.innerHTML = '';
       const wrap = document.createElement('div');
       wrap.className = 'chord-picker';
-      const btnRow = (labelText, items, current, on) => {
+      const btnRow = (labelText, items, current, on, cls = '') => {
         const r = document.createElement('div');
         r.className = 'pick-row';
         const lab = document.createElement('label');
@@ -670,14 +671,14 @@
         r.appendChild(lab);
         for (const [v, text] of items) {
           const b = document.createElement('button');
-          b.className = 'pick-btn' + (v === current ? ' on' : '');
+          b.className = ('pick-btn' + (cls ? ' ' + cls : '')) + (v === current ? ' on' : '');
           b.textContent = text;
           b.onclick = () => { on(v); this.picked = null; render(); };
           r.appendChild(b);
         }
         return r;
       };
-      wrap.appendChild(btnRow('根音', Music.NOTE_NAMES.map(n => [n, n]), this.root, v => { this.root = v; }));
+      wrap.appendChild(btnRow('根音', Music.NOTE_NAMES.map(n => [n, n]), this.root, v => { this.root = v; }, 'root'));
       // 类型按钮: 中文名正常字重,符号后缀加粗(大三无后缀)
       const typeRow = btnRow('类型', [], this.symbol, v => { this.symbol = v; });
       for (const t of Music.CHORD_TYPES) {

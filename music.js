@@ -27,11 +27,11 @@ const Music = (() => {
   }
 
   const CHORD_TYPES = [
-    { symbol: '5', name: '五和弦', intervals: [0, 7] },
     { symbol: '', name: '大三', intervals: [0, 4, 7] },
     { symbol: 'm', name: '小三', intervals: [0, 3, 7] },
     { symbol: 'aug', name: '增三', intervals: [0, 4, 8] },
     { symbol: 'dim', name: '减三', intervals: [0, 3, 6] },
+    { symbol: '5', name: '五和弦', intervals: [0, 7] },
     { symbol: '7', name: '属七', intervals: [0, 4, 7, 10] },
     { symbol: 'maj7', name: '大七', intervals: [0, 4, 7, 11] },
     { symbol: 'm7', name: '小七', intervals: [0, 3, 7, 10] },
