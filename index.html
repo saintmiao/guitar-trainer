@@ -102,12 +102,14 @@
   @keyframes pop { 40% { transform: scale(1.4); } }
   .iv-h { font-size: 15px; font-weight: 700; margin: 16px 0 8px; }
   .iv-deg { background: var(--cream); border-radius: 12px; padding: 10px 12px; margin-bottom: 10px; }
-  .iv-deg-title { font-size: 12px; font-weight: 700; color: var(--muted); margin: 0 4px 4px; }
   .iv-row { display: grid; grid-template-columns: 76px 64px 76px 1fr; gap: 6px; padding: 7px 8px; border-radius: 8px; cursor: pointer; font-size: 13px; align-items: baseline; transition: background .1s; }
   .iv-row:hover { background: rgba(0,0,0,.045); }
   .iv-row:active { transform: scale(.99); }
   .iv-row b { font-size: 14px; }
   .ch-row { grid-template-columns: 116px 158px 104px 1fr; }
+  .iv-compact { grid-template-columns: 40px 76px 64px 76px 1fr; }
+  .iv-compact.grp { border-top: 1px solid #E4DED4; margin-top: 4px; padding-top: 11px; }
+  .iv-degcell { font-size: 12px; font-weight: 700; color: var(--muted); }
   .iv-feel { color: var(--muted); }
   .chord-diagram { display: flex; justify-content: center; cursor: pointer; }
   .chord-picker { display: flex; flex-direction: column; gap: 10px; align-items: flex-start; margin-left: 22px; } /* 与控制条/指板的左边距(20+18)对齐 */
@@ -810,26 +812,6 @@
         h.textContent = title;
         el.appendChild(h);
       };
-      section('音程 · 按度数分组(先根音 C,后上方音)');
-      for (const g of INTERVAL_GROUPS) {
-        const box = document.createElement('div');
-        box.className = 'iv-deg';
-        const t = document.createElement('div');
-        t.className = 'iv-deg-title';
-        t.textContent = g.deg;
-        box.appendChild(t);
-        for (const iv of g.rows) {
-          const row = document.createElement('div');
-          row.className = 'iv-row';
-          row.innerHTML = `<b>${iv.name}</b><span>${iv.semis} 半音</span><span>${iv.formula}</span><span class="iv-feel">${iv.feel}</span>`;
-          row.onclick = () => {
-            playFreq(MIDI_C4_FREQ);
-            playFreq(MIDI_C4_FREQ * Math.pow(2, iv.semis / 12), 0.55);
-          };
-          box.appendChild(row);
-        }
-        el.appendChild(box);
-      }
       const chordTable = (title, rows) => {
         section(title);
         const box = document.createElement('div');
@@ -845,6 +827,23 @@
       };
       chordTable('三和弦 · 三度叠加构成', TRIAD_THEORY);
       chordTable('七和弦 · 三和弦 + 七度', SEVENTH_THEORY);
+      // 音程速查: 全部压缩进一张表,度数列仅组首显示,组间细分隔线
+      section('音程速查 · 按度数(先根音 C,后上方音)');
+      const box = document.createElement('div');
+      box.className = 'iv-deg';
+      INTERVAL_GROUPS.forEach((g, gi) => {
+        g.rows.forEach((iv, i) => {
+          const row = document.createElement('div');
+          row.className = 'iv-row iv-compact' + (i === 0 && gi > 0 ? ' grp' : '');
+          row.innerHTML = `<span class="iv-degcell">${i === 0 ? g.deg : ''}</span><b>${iv.name}</b><span>${iv.semis} 半音</span><span>${iv.formula}</span><span class="iv-feel">${iv.feel}</span>`;
+          row.onclick = () => {
+            playFreq(MIDI_C4_FREQ);
+            playFreq(MIDI_C4_FREQ * Math.pow(2, iv.semis / 12), 0.55);
+          };
+          box.appendChild(row);
+        });
+      });
+      el.appendChild(box);
     },
   };
 

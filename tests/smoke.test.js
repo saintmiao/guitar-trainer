@@ -306,28 +306,33 @@ test('interval: board=false 且挂 theory 组', () => {
   assert.strictEqual(modes.interval.group, 'theory');
 });
 
-// ---- 音程表: 按度数分组 + 和弦构成表 ----
-test('interval: 8 个度数组 + 三和弦/七和弦构成表', () => {
+// ---- 音程表: 和弦构成表在前,音程压缩为单张速查表 ----
+test('interval: 三和弦/七和弦表在前,音程合成一张 14 行速查表', () => {
   const el = makeEl();
   modes.interval.content(el);
   const heads = el.children.filter(c => c.className === 'iv-h');
   assert.strictEqual(heads.length, 3);
+  assert.ok(heads[0].textContent.includes('三和弦'));
+  assert.ok(heads[1].textContent.includes('七和弦'));
+  assert.ok(heads[2].textContent.includes('音程'));
   const boxes = el.children.filter(c => c.className === 'iv-deg');
-  assert.strictEqual(boxes.length, 10); // 8 个度数组 + 三和弦表 + 七和弦表
-  const third = boxes[2];
-  assert.strictEqual(third.children[0].textContent, '三度');
-  assert.strictEqual(third.children.length, 3); // 标题 + 小三/大三两行
-  assert.ok(third.children[1].innerHTML.includes('小三度'));
-  assert.ok(third.children[2].innerHTML.includes('大三度'));
-  // 三全音同音异名: 四度(增四)和五度(减五)各列一次
-  const html = c => c.children.map(x => x.innerHTML).join('');
-  assert.ok(html(boxes[3]).includes('增四度'));
-  assert.ok(html(boxes[4]).includes('减五度'));
-  // 七和弦表 4 行,带构成逻辑
-  const sev = boxes[9];
-  assert.strictEqual(sev.children.length, 4);
+  assert.strictEqual(boxes.length, 3);
+  assert.strictEqual(boxes[0].children.length, 6); // 三和弦 6 行
+  const sev = boxes[1];
+  assert.strictEqual(sev.children.length, 4); // 七和弦 4 行,带构成逻辑
   assert.ok(sev.children[0].innerHTML.includes('大三和弦 + 大七度'));
   assert.ok(sev.children[3].innerHTML.includes('减三和弦 + 小七度'));
+  const ivBox = boxes[2];
+  assert.strictEqual(ivBox.children.length, 14); // 13 音程 + 三全音重复一次
+  const html = ivBox.children.map(x => x.innerHTML).join('');
+  assert.ok(html.includes('增四度'));
+  assert.ok(html.includes('减五度'));
+  assert.ok(html.includes('三度'));
+  // 度数列仅组首显示: 纯一度行带"一度",小二度行(二度组首)带"二度",大二度行为空
+  const deg = i => (ivBox.children[i].innerHTML.match(/iv-degcell">([^<]*)</) || [])[1];
+  assert.strictEqual(deg(0), '一度');
+  assert.strictEqual(deg(1), '二度');
+  assert.strictEqual(deg(2), '');
 });
 
 // ---- board:false 往返: 切回指板模式无残留卡片 ----
