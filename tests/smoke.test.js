@@ -745,33 +745,42 @@ test('blues: 挂 theory 组,12 小节网格 + 布鲁斯音阶 + 整曲播放', (
   m.key = 'A'; m.stopPlay();
   const el = makeEl();
   m.content(el);
-  // 选调行: label + 12 调,A 高亮
-  const keyRow = el.children[0];
+  // 工具行: 选调 + 播放键同一行
+  const toolbar = el.children[0];
+  const keyRow = toolbar.children[0];
   assert.strictEqual(keyRow.children.length, 13);
   assert.ok(keyRow.children[10].className.includes('on')); // A
   assert.ok(!keyRow.children[5].className.includes('on')); // E
-  // 播放按钮
-  assert.strictEqual(el.children[1].textContent, '▶ 播放整曲');
-  // 12 小节网格: 第1小节 A7/I7,第2 D7,第9 E7
-  const grid = el.children[2];
+  assert.strictEqual(toolbar.children[1].textContent, '▶ 播放整曲');
+  // 12 小节网格: 底色分级(I7 白/IV7 米/V7 金) + 乐句分隔
+  const grid = el.children[1];
   assert.strictEqual(grid.children.length, 12);
-  assert.ok(grid.children[0].innerHTML.includes('第 1 小节 · I7'));
+  assert.ok(grid.children[0].innerHTML.includes('1 · I7'));
   assert.ok(grid.children[0].innerHTML.includes('A7'));
   assert.ok(grid.children[1].innerHTML.includes('D7'));
   assert.ok(grid.children[8].innerHTML.includes('E7'));
-  // 布鲁斯音阶: A C D D# E G
-  assert.ok(el.children[3].textContent.includes('布鲁斯音阶'));
-  const scRow = el.children[4];
-  assert.deepStrictEqual(scRow.children.map(c => c.textContent), ['A', 'C', 'D', 'D#', 'E', 'G']);
+  assert.ok(!grid.children[0].className.includes('d4') && !grid.children[0].className.includes('d5')); // I7 白底
+  assert.ok(grid.children[1].className.includes('d4')); // IV7 米底
+  assert.ok(grid.children[8].className.includes('d5')); // V7 金底
+  assert.ok(grid.children[3].className.includes('ph')); // 第 4 小节后乐句分隔
+  assert.ok(grid.children[7].className.includes('ph'));
+  assert.ok(!grid.children[4].className.includes('ph'));
+  // 底色图例
+  assert.strictEqual(el.children[2].className, 'bl-legend');
+  assert.ok(el.children[2].innerHTML.includes('回转'));
+  // 即兴音阶: 标签 + 6 音同一行
+  const scRow = el.children[3];
+  assert.ok(scRow.children[0].textContent.includes('布鲁斯音阶'));
+  assert.deepStrictEqual(scRow.children.slice(1).map(c => c.textContent), ['A', 'C', 'D', 'D#', 'E', 'G']);
   // 介绍
-  assert.strictEqual(el.children[5].children[0].textContent, '十二小节布鲁斯是什么');
+  assert.strictEqual(el.children[4].children[0].textContent, '十二小节布鲁斯是什么');
   // 换 E 调: 网格第 1 小节变 E7
   keyRow.children[5].onclick();
   assert.strictEqual(m.key, 'E');
   const el2 = makeEl();
   m.content(el2);
-  assert.ok(el2.children[2].children[0].innerHTML.includes('E7'));
-  assert.deepStrictEqual(el2.children[4].children.map(c => c.textContent), ['E', 'G', 'A', 'A#', 'B', 'D']);
+  assert.ok(el2.children[1].children[0].innerHTML.includes('E7'));
+  assert.deepStrictEqual(el2.children[3].children.slice(1).map(c => c.textContent), ['E', 'G', 'A', 'A#', 'B', 'D']);
   // 整曲播放: 12 个定时器,停止后清空
   m.playAll();
   assert.strictEqual(m.playing, true);
