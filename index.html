@@ -121,6 +121,7 @@
   }
   .pick-btn:hover { border-color: var(--ink); }
   .pick-btn.on { background: var(--ink); border-color: var(--ink); color: #fff; }
+  .pick-btn.type { font-weight: 400; } /* 中文名正常字重,符号后缀加粗 */
   .chord-formula { font-size: 22px; font-weight: 700; margin: 4px 0 2px 38px; letter-spacing: .5px; }
   .chord-formula .sub { font-size: 14px; color: var(--muted); font-weight: 600; }
   .chord-diagrams { display: flex; gap: 20px; flex-wrap: wrap; justify-content: flex-start; margin-bottom: 14px; }
@@ -677,8 +678,16 @@
         return r;
       };
       wrap.appendChild(btnRow('根音', Music.NOTE_NAMES.map(n => [n, n]), this.root, v => { this.root = v; }));
-      // 类型按钮: 中文名为主,后缀标记符号(大三无后缀)
-      wrap.appendChild(btnRow('类型', Music.CHORD_TYPES.map(t => [t.symbol, t.symbol ? t.name + ' ' + t.symbol : t.name]), this.symbol, v => { this.symbol = v; }));
+      // 类型按钮: 中文名正常字重,符号后缀加粗(大三无后缀)
+      const typeRow = btnRow('类型', [], this.symbol, v => { this.symbol = v; });
+      for (const t of Music.CHORD_TYPES) {
+        const b = document.createElement('button');
+        b.className = 'pick-btn type' + (t.symbol === this.symbol ? ' on' : '');
+        b.innerHTML = t.symbol ? `${t.name} <b>${t.symbol}</b>` : t.name;
+        b.onclick = () => { this.symbol = t.symbol; this.picked = null; render(); };
+        typeRow.appendChild(b);
+      }
+      wrap.appendChild(typeRow);
       const formula = document.createElement('div');
       formula.className = 'chord-formula';
       const typeName = Music.CHORD_TYPES.find(t => t.symbol === this.symbol).name;

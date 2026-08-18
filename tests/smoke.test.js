@@ -474,7 +474,10 @@ test('chord: 根音 12 按钮 + 类型 11 按钮,当前项高亮,公式独立一
   assert.strictEqual(typeRow.children[0].textContent, '类型');
   assert.strictEqual(typeRow.children.length, 12); // label + 11 个类型按钮
   assert.ok(rootRow.children[1].className.includes('on'), '当前根音 C 应高亮');
-  assert.ok(typeRow.children[1].className.includes('on'), '当前类型大三应高亮');
+  assert.ok(typeRow.children[2].className.includes('on'), '当前类型大三应高亮');
+  // 排序: 五和弦 → 三和弦(大/小/增/减) → 七和弦 → 挂二 → 挂四
+  const typeLabels = typeRow.children.slice(1).map(b => b.innerHTML.replace(/<[^>]+>/g, ''));
+  assert.deepStrictEqual(typeLabels, ['五和弦 5', '大三', '小三 m', '增三 aug', '减三 dim', '属七 7', '大七 maj7', '小七 m7', '半减七 m7♭5', '挂二 sus2', '挂四 sus4']);
   assert.strictEqual(formula.className, 'chord-formula');
   assert.ok(formula.innerHTML.includes('大三'));
   assert.ok(formula.innerHTML.includes('C E G'));
