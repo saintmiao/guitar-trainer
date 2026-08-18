@@ -288,4 +288,28 @@ test('diatonicChords: 七和弦与其他调', () => {
   assert.strictEqual(Music.diatonicChords('H'), null);
 });
 
+test('scaleNotes: 各音阶构成音', () => {
+  assert.deepStrictEqual(Music.scaleNotes('C', 'major'), ['C', 'D', 'E', 'F', 'G', 'A', 'B']);
+  assert.deepStrictEqual(Music.scaleNotes('A', 'minor'), ['A', 'B', 'C', 'D', 'E', 'F', 'G']);
+  assert.deepStrictEqual(Music.scaleNotes('A', 'minorPent'), ['A', 'C', 'D', 'E', 'G']);
+  assert.deepStrictEqual(Music.scaleNotes('C', 'majorPent'), ['C', 'D', 'E', 'G', 'A']);
+  assert.deepStrictEqual(Music.scaleNotes('E', 'blues'), ['E', 'G', 'A', 'A#', 'B', 'D']);
+  assert.strictEqual(Music.scaleNotes('H', 'major'), null);
+  assert.strictEqual(Music.scaleNotes('C', 'x'), null);
+});
+
+test('scalePositions: 把位窗口按 6 弦起始品编号', () => {
+  const c = Music.scalePositions('C', 'major', 12);
+  assert.strictEqual(c.length, 7);
+  assert.deepStrictEqual(c.map(p => p.start), [0, 1, 3, 5, 7, 8, 10]);
+  assert.deepStrictEqual(c.map(p => p.startNote), ['E', 'F', 'G', 'A', 'B', 'C', 'D']);
+  assert.deepStrictEqual(c[0], { index: 1, start: 0, end: 4, startNote: 'E' });
+  assert.strictEqual(c[6].end, 12); // 起始 10 品,窗口钳到品数
+  const am = Music.scalePositions('A', 'minorPent', 12); // 五声 5 个把位
+  assert.deepStrictEqual(am.map(p => p.start), [0, 3, 5, 8, 10]);
+  const e = Music.scalePositions('E', 'blues', 12); // 布鲁斯 6 个把位
+  assert.strictEqual(e.length, 6);
+  assert.strictEqual(Music.scalePositions('H', 'major'), null);
+});
+
 console.log(`\n${passed} tests passed`);

@@ -751,6 +751,55 @@
     },
   };
 
+  // ---------- 模式: 音阶指型 ----------
+  modes.scale = {
+    name: '音阶指型',
+    group: 'tools',
+    scaleId: 'major',
+    pos: -1, // -1 = 全板
+    start() { setMessage('', ''); },
+    notes() { return Music.scaleNotes(state.key, this.scaleId); },
+    positions() { return Music.scalePositions(state.key, this.scaleId, state.fretCount); },
+    window() { return this.pos < 0 ? null : this.positions()[this.pos] || null; },
+    inWindow(f) { const w = this.window(); return !w || (f >= w.start && f <= w.end); },
+    active(s, f) { return this.notes().includes(Music.pitchName(s, f)) && this.inWindow(f); },
+    label(s, f) { return this.active(s, f) ? cellLabel(s, f) : ''; },
+    cellClass(s, f) {
+      if (!this.active(s, f)) return '';
+      return Music.pitchName(s, f) === state.key ? 'root' : 'hl';
+    },
+    onCellClick(s, f) { playNote(s, f); },
+    questionEl(el) {
+      el.innerHTML = '';
+      const wrap = document.createElement('div');
+      wrap.className = 'chord-picker';
+      const btnRow = (labelText, items, isOn, on) => {
+        const r = document.createElement('div');
+        r.className = 'pick-row';
+        const lab = document.createElement('label');
+        lab.textContent = labelText;
+        r.appendChild(lab);
+        for (const [v, text] of items) {
+          const b = document.createElement('button');
+          b.className = 'pick-btn' + (isOn(v) ? ' on' : '');
+          b.textContent = text;
+          b.onclick = () => { on(v); render(); };
+          r.appendChild(b);
+        }
+        return r;
+      };
+      wrap.appendChild(btnRow('音阶', Music.SCALES.map(s => [s.id, s.name]), v => v === this.scaleId, v => { this.scaleId = v; this.pos = -1; }));
+      const posItems = [[-1, '全板'], ...this.positions().map(p => [p.index - 1, `把位${p.index}·${p.startNote}起`])];
+      wrap.appendChild(btnRow('把位', posItems, v => v === this.pos, v => { this.pos = v; }));
+      const scale = Music.SCALES.find(s => s.id === this.scaleId);
+      const formula = document.createElement('div');
+      formula.className = 'chord-formula';
+      formula.innerHTML = `${state.key} <span class="sub">${scale.name}音阶</span> = ${this.notes().join(' ')}`;
+      wrap.appendChild(formula);
+      el.appendChild(wrap);
+    },
+  };
+
   // ---------- 模式: 音程表 ----------
   // 按度数分组;三全音(6 半音)同音异名,在四度(增四)和五度(减五)各列一次
   const INTERVAL_GROUPS = [

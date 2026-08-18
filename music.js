@@ -243,7 +243,32 @@ const Music = (() => {
     });
   }
 
-  return { NOTE_NAMES, NATURAL_NOTES, KEYS, STRING_OPEN_NOTE, noteIndex, pitchName, midiNote, frequency, degreeLabel, CHORD_TYPES, chordNotes, CHORD_SHAPES, BARRE_SHAPES, chordShape, chordShapes, candidatePositions, generateGuessNote, generateFindNote, diatonicChords };
+  // 音阶表:intervals 为相对根音的半音数
+  const SCALES = [
+    { id: 'major', name: '自然大调', intervals: [0, 2, 4, 5, 7, 9, 11] },
+    { id: 'minor', name: '自然小调', intervals: [0, 2, 3, 5, 7, 8, 10] },
+    { id: 'majorPent', name: '大调五声', intervals: [0, 2, 4, 7, 9] },
+    { id: 'minorPent', name: '小调五声', intervals: [0, 3, 5, 7, 10] },
+    { id: 'blues', name: '布鲁斯', intervals: [0, 3, 5, 6, 7, 10] },
+  ];
+
+  function scaleNotes(root, scaleId) {
+    const sc = SCALES.find(s => s.id === scaleId);
+    if (!sc || !NOTE_NAMES.includes(root)) return null;
+    const r = noteIndex(root);
+    return sc.intervals.map(i => NOTE_NAMES[(r + i) % 12]);
+  }
+
+  // 把位 = 6 弦上每个音阶音起始的 5 品窗口,按品位排序编号(大调 7 个、五声 5 个、布鲁斯 6 个)
+  function scalePositions(root, scaleId, fretCount = 12) {
+    const notes = scaleNotes(root, scaleId);
+    if (!notes) return null;
+    const open6 = noteIndex(STRING_OPEN_NOTE[6]);
+    const frets = [...new Set(notes.map(n => (noteIndex(n) - open6 + 12) % 12))].sort((a, b) => a - b);
+    return frets.map((f, i) => ({ index: i + 1, start: f, end: Math.min(f + 4, fretCount), startNote: pitchName(6, f) }));
+  }
+
+  return { NOTE_NAMES, NATURAL_NOTES, KEYS, STRING_OPEN_NOTE, noteIndex, pitchName, midiNote, frequency, degreeLabel, CHORD_TYPES, chordNotes, CHORD_SHAPES, BARRE_SHAPES, chordShape, chordShapes, candidatePositions, generateGuessNote, generateFindNote, diatonicChords, SCALES, scaleNotes, scalePositions };
 })();
 
 if (typeof module !== 'undefined' && module.exports) module.exports = Music;

@@ -543,4 +543,36 @@ test('diatonic: C 大调 7 个顺阶三和弦,切七和弦与调联动', () => {
   state.key = 'C';
 });
 
+// ---- 音阶指型: 注册、选择器、高亮与把位过滤 ----
+test('scale: 挂 tools 组,音阶/把位按钮,把位窗口过滤高亮', () => {
+  state.mode = 'scale';
+  state.key = 'C';
+  modes.scale.scaleId = 'major';
+  modes.scale.pos = -1;
+  assert.strictEqual(modes.scale.group, 'tools');
+  assert.notStrictEqual(modes.scale.board, false);
+  const el = makeEl();
+  modes.scale.questionEl(el);
+  const wrap = el.children[0];
+  const [scaleRow, posRow, formula] = wrap.children;
+  assert.strictEqual(scaleRow.children.length, 6); // label + 5 种音阶
+  assert.strictEqual(posRow.children.length, 9); // label + 全板 + 7 把位
+  assert.ok(formula.innerHTML.includes('自然大调'));
+  assert.ok(formula.innerHTML.includes('C D E F G A B'));
+  // 全板高亮: C 根音深色,E 构成音高亮,F# 不显示
+  assert.strictEqual(modes.scale.cellClass(6, 8), 'root');
+  assert.strictEqual(modes.scale.cellClass(6, 0), 'hl');
+  assert.strictEqual(modes.scale.cellClass(6, 2), '');
+  // 把位1 = 6弦0品起窗口 0-4: 窗口外不高亮
+  modes.scale.pos = 0;
+  assert.strictEqual(modes.scale.cellClass(6, 8), '');
+  assert.strictEqual(modes.scale.cellClass(6, 3), 'hl');
+  // 切音阶重置为全板
+  modes.scale.pos = 1;
+  scaleRow.children[4].onclick(); // 小调五声
+  assert.strictEqual(modes.scale.scaleId, 'minorPent');
+  assert.strictEqual(modes.scale.pos, -1);
+  modes.scale.scaleId = 'major';
+});
+
 console.log(`\n${passed} smoke tests passed`);
