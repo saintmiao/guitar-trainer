@@ -631,6 +631,20 @@ test('circle: 挂 theory 组,board=false,12 调环 + 大小调详情联动', () 
   assert.strictEqual(stage.children.length, 25); // 12 大调 + 12 关系小调 + 中心字
   assert.strictEqual(stage.children[0].textContent, 'C');
   assert.strictEqual(stage.children[12].textContent, 'Am'); // 内圈首个 = C 的关系小调
+  // 顺阶和弦金圈标注: sel=C → 外圈 F/C/G + 内圈 Dm/Am/Em 标 rel,其余 dim(C 自身为 on)
+  assert.strictEqual(stage.children[0].className, 'c5-node on'); // C = I
+  assert.ok(stage.children[1].className.includes('rel')); // G = V
+  assert.ok(stage.children[11].className.includes('rel')); // F = IV
+  assert.ok(stage.children[2].className.includes('dim')); // D 调外
+  assert.ok(stage.children[12].className.includes('rel')); // Am = vi
+  assert.ok(stage.children[13].className.includes('rel')); // Em = iii
+  assert.ok(stage.children[23].className.includes('rel')); // Dm = ii
+  assert.ok(stage.children[14].className.includes('dim')); // Bm 调外
+  // 图例
+  const legend = cols.children[0].children[1];
+  assert.strictEqual(legend.className, 'c5-legend');
+  assert.ok(legend.innerHTML.includes('金圈'));
+  assert.ok(legend.innerHTML.includes('C 大调'));
   // 点 G(外圈第 2 个)
   stage.children[1].onclick();
   assert.strictEqual(m.sel, 'G');
@@ -678,6 +692,12 @@ test('circle: 挂 theory 组,board=false,12 调环 + 大小调详情联动', () 
   assert.ok(sb2.children[2].innerHTML.includes('C'));
   const chips2 = d2.children[4];
   assert.deepStrictEqual(chips2.children.map(c => c.textContent), ['Am', 'Bdim', 'C', 'Dm', 'Em', 'F', 'G']);
+  // 小调视角: 金圈位置不变(同一组顺阶和弦),on 移到内圈 Am,C 变 rel
+  const st4 = el4.children[0].children[0].children[0];
+  assert.ok(st4.children[12].className.includes('on'));
+  assert.ok(st4.children[0].className.includes('rel'));
+  assert.ok(st4.children[1].className.includes('rel'));
+  assert.ok(el4.children[0].children[0].children[1].innerHTML.includes('A 小调'));
   m.minor = false; m.sel = 'C';
   state.key = 'C';
   state.mode = 'guess';

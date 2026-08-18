@@ -114,8 +114,14 @@
   .c5-node { position: absolute; left: 50%; top: 50%; width: 46px; height: 46px; margin: -23px 0 0 -23px; border-radius: 50%; border: 1.5px solid var(--chip); background: #fff; font-size: 14px; font-weight: 700; cursor: pointer; transition: all .12s; }
   .c5-node:hover { border-color: var(--ink); }
   .c5-node.on { background: var(--ink); border-color: var(--ink); color: #fff; }
+  .c5-node.rel { border-color: var(--gold); background: #FBF3E0; }
+  .c5-node.dim { opacity: .35; }
+  .c5-node.dim:hover { opacity: 1; }
   .c5-min { width: 34px; height: 34px; margin: -17px 0 0 -17px; font-size: 11px; font-weight: 500; color: var(--muted); background: var(--cream); border: none; cursor: pointer; }
   .c5-min.on { color: #fff; }
+  .c5-min.rel { background: #FBF3E0; color: #B87700; box-shadow: 0 0 0 1.5px var(--gold); }
+  .c5-legend { font-size: 12px; color: var(--muted); text-align: center; margin: -6px 0 8px; }
+  .c5-legend b { color: #B87700; font-weight: 600; }
   .c5-sec { font-size: 12px; color: var(--muted); margin: 10px 0 6px; }
   .c5-center { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); font-size: 12px; color: var(--muted); pointer-events: none; }
   .c5-chip span { font-size: 11px; font-weight: 400; color: var(--muted); margin-right: 4px; }
@@ -1176,10 +1182,14 @@
     content(el) {
       const stage = document.createElement('div');
       stage.className = 'c5-stage';
+      // 顺阶三和弦在圈上的位置: 主调前后各一步(+自身)共 3 个点位,外圈=I/IV/V、内圈=vi/ii/iii,vii° 不在圈上
+      const selIdx = Music.CIRCLE_FIFTHS.indexOf(this.sel);
+      const relSet = new Set([selIdx, (selIdx + 11) % 12, (selIdx + 1) % 12]);
+      const nodeClass = (i, on) => 'c5-node' + (on ? ' on' : relSet.has(i) ? ' rel' : ' dim');
       Music.CIRCLE_FIFTHS.forEach((k, i) => {
         const a = i * 30;
         const b = document.createElement('button');
-        b.className = 'c5-node' + (k === this.sel && !this.minor ? ' on' : '');
+        b.className = nodeClass(i, k === this.sel && !this.minor);
         b.style.transform = `rotate(${a}deg) translateY(-146px) rotate(${-a}deg)`;
         b.textContent = k;
         b.onclick = () => { this.sel = k; this.minor = false; render(); };
@@ -1188,7 +1198,7 @@
       Music.CIRCLE_FIFTHS.forEach((k, i) => {
         const a = i * 30;
         const m = document.createElement('button');
-        m.className = 'c5-node c5-min' + (k === this.sel && this.minor ? ' on' : '');
+        m.className = nodeClass(i, k === this.sel && this.minor).replace('c5-node', 'c5-node c5-min');
         m.style.transform = `rotate(${a}deg) translateY(-96px) rotate(${-a}deg)`;
         m.textContent = Music.relativeMinor(k);
         m.onclick = () => { this.sel = k; this.minor = true; render(); };
@@ -1254,6 +1264,12 @@
       const stageCol = document.createElement('div');
       stageCol.className = 'c5-stagecol';
       stageCol.appendChild(stage);
+      const legend = document.createElement('div');
+      legend.className = 'c5-legend';
+      legend.innerHTML = this.minor
+        ? '<b>金圈</b> = ' + minRoot + ' 小调顺阶和弦: 内圈 iv·i·v,外圈 VI·III·VII(ii° 不在圈上)'
+        : '<b>金圈</b> = ' + this.sel + ' 大调顺阶和弦: 外圈 IV·I·V,内圈 ii·vi·iii(vii° 不在圈上)';
+      stageCol.appendChild(legend);
       cols.appendChild(stageCol);
       const detailCol = document.createElement('div');
       detailCol.className = 'iv-col';
