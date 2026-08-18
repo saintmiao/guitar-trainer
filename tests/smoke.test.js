@@ -616,7 +616,7 @@ test('seq: 挂 tools 组,三度模进分组高亮,推进/回退/钳位', () => {
 });
 
 // ---- 五度圈: 环形 12 调 + 详情联动 ----
-test('circle: 挂 theory 组,board=false,12 调环 + 详情与设主调', () => {
+test('circle: 挂 theory 组,board=false,12 调环 + 大小调详情联动', () => {
   state.mode = 'circle';
   const m = modes.circle;
   assert.strictEqual(m.group, 'theory');
