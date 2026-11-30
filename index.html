@@ -4,8 +4,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>吉他音乐教室</title>
-<link rel="icon" type="image/png" href="logo.png">
-<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon.png">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
 <style>
   :root {
     --cream: #F3EFEA; --ink: #1A1A1A; --muted: #9a938a;
@@ -175,17 +175,104 @@
   .chord-card { padding: 4px 6px 2px; border-radius: 12px; }
   .chord-card.active { outline: 2.5px solid #FF8FB8; }
   .chord-tag { text-align: center; font-size: 12px; color: var(--muted); }
+  :root {
+    --cream: #edf0e9; --card: #fbfcf7; --ink: #172f2c; --muted: #526560;
+    --chip: #c4cec6; --accent: #ab3f22; --neck: #20413c;
+    --green: #a7dfb9; --red: #ffb1a1; --yellow: #efc479;
+  }
+  body { font-family: "Avenir Next", "PingFang SC", sans-serif; }
+  button, select, input { font-family: inherit; touch-action: manipulation; }
+  :focus-visible { outline: 3px solid #da632e; outline-offset: 2px; }
+  .studio { width: min(100%, 1280px); margin: auto; padding: 0 clamp(12px, 3vw, 44px) 32px; }
+  #brand { background: transparent; border-bottom: 2px solid var(--ink); gap: 12px; padding: 18px 0; }
+  #brand img { width: 35px; height: 35px; filter: none; object-fit: contain; }
+  #brand span { font-size: 19px; letter-spacing: .09em; color: var(--ink); }
+  #brand::after { content: ""; margin-left: auto; width: 56px; height: 16px;
+    background: repeating-linear-gradient(105deg, var(--ink) 0 2px, transparent 2px 6px); }
+  #nav { margin: 14px 0 20px; gap: 6px; }
+  #nav .nav-row:first-child { gap: 24px; }
+  .tab { font-size: 15px; min-height: 40px; border-bottom: 2px solid transparent; }
+  .tab.active { border-color: var(--accent); }
+  .subtab { min-height: 38px; padding-inline: 16px; background: transparent; border-width: 1px; }
+  .desk { background: var(--card); border: 1px solid var(--chip); border-radius: 16px;
+    padding: clamp(14px, 2.3vw, 30px); box-shadow: 0 8px 22px #172f2c0b; }
+  .desk-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  h1 { margin: 0; font-size: clamp(24px, 3vw, 38px); font-weight: 700; letter-spacing: -.04em; }
+  #practice-action { border: 0; border-radius: 9px; background: var(--accent); color: white;
+    padding: 10px 17px; min-height: 44px; font-size: 15px; font-weight: 650; cursor: pointer; }
+  #controls { margin: 16px 0 0; padding: 10px 0; gap: 8px 18px; border-block: 1px solid var(--chip);
+    border-radius: 0; background: transparent; }
+  #controls .group { flex-wrap: wrap; gap: 5px; }
+  select, input[type=number], .pick-btn { min-height: 36px; border-radius: 6px; border-width: 1px; }
+  .str-check { min-height: 36px; }
+  input[type=checkbox] { accent-color: var(--ink); }
+  #question { padding: 14px 0; min-height: 0; }
+  #question:empty, #stats:empty, #answers:empty, #message:empty { display: none; }
+  #question .readout { display: inline-flex; align-items: baseline; gap: 12px; flex-wrap: wrap; justify-content: center; }
+  .readout b { font: 700 26px ui-monospace, monospace; color: var(--accent); }
+  .readout small { font-size: 15px; }
+  #board-wrap { margin: 0; padding: 0; border-radius: 9px; background: transparent; }
+  #fretboard { width: max-content; min-width: 100%; padding: 10px 8px 6px;
+    background: var(--neck); border-radius: 8px; }
+  .fb-row { height: 44px; --wire: 1px; }
+  .fb-row:nth-child(3), .fb-row:nth-child(4) { --wire: 2px; }
+  .fb-row:nth-child(5), .fb-row:nth-child(6) { --wire: 3px; }
+  .fb-label { width: 38px; color: #e0e9db; }
+  .fb-cell, .fb-fretnums span { flex: 1 0 44px; width: 44px; }
+  .fb-cell { position: relative; isolation: isolate; margin: 0; height: 100%; padding: 0;
+    border: 0; border-radius: 0; border-right: 2px solid #91a39a; background: transparent;
+    color: #fff9e8; font: 600 15px ui-monospace, monospace; }
+  .fb-cell::before { content: ""; position: absolute; z-index: -1; inset: 50% 0 auto;
+    height: var(--wire); background: #91a69c; }
+  .fb-cell span { background: var(--neck); border-radius: 50%; padding: 4px; }
+  .fb-cell span:empty { display: none; }
+  .fb-cell.open { background: #18332f; border-right: 4px solid #dfdbc7; }
+  .fb-cell.hl, .fb-cell.root, .fb-cell.picked, .fb-cell.correct, .fb-cell.wrong, .fb-cell.sounding {
+    outline: 0; background: transparent; }
+  .fb-cell.hl span, .fb-cell.root span, .fb-cell.picked span, .fb-cell.correct span,
+  .fb-cell.wrong span, .fb-cell.sounding span { display: grid; place-items: center; min-width: 30px; height: 30px; color: var(--ink); }
+  .fb-cell.hl span { background: var(--yellow); }
+  .fb-cell.root span { background: #fff9e8; border: 3px double var(--ink); }
+  .fb-cell.picked span { background: #ffb5d0; }
+  .fb-cell.correct span { background: var(--green); }
+  .fb-cell.wrong span { background: var(--red); }
+  .fb-cell.sounding span { background: #ffac84; outline: 2px solid #fff7e3; }
+  .fb-cell:focus-visible { outline: 2px solid white; outline-offset: -3px; }
+  .fb-fretnums { margin: 4px 0 0 38px; }
+  .fb-fretnums span { position: relative; color: #e1e8da; font: 11px/24px ui-monospace, monospace; }
+  .fb-fretnums .inlay::after { content: "•"; padding-left: 2px; color: #f4c681; }
+  #stats { margin-top: 14px; padding: 0; gap: 6px 14px; flex-wrap: wrap; }
+  #stats .pill { padding: 2px 0; }
+  #message { padding: 10px 0 0; }
+  #toast { top: auto; bottom: 12px; max-width: 94vw; white-space: normal; text-align: center; }
+  @media (min-width: 960px) {
+    #nav { flex-direction: row; align-items: center; justify-content: space-between; }
+  }
+  @media (max-width: 600px) {
+    #brand { padding: 12px 0; }
+    .subtab { padding-inline: 12px; }
+    .desk { padding: 12px; }
+    #question { font-size: 20px; }
+    .chord-picker { margin-left: 0; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+  }
 </style>
 </head>
 <body>
-  <div id="brand"><img src="logo.png" alt="指板 logo"><span>吉他音乐教室</span></div>
-  <div id="nav"></div>
+  <div class="studio">
+  <div id="brand"><img src="logo.png" width="35" height="35" alt=""><span>吉他音乐教室</span></div>
+  <nav id="nav" aria-label="教室导航"></nav>
+  <main class="desk">
+    <div class="desk-head"><h1 id="mode-title"></h1><button id="practice-action" hidden></button></div>
   <div id="controls"></div>
-  <div id="stats"></div>
   <div id="question"></div>
   <div id="board-wrap"><div id="fretboard"></div></div>
   <div id="answers"></div>
-  <div id="message"></div>
+  <div id="message" role="status"></div>
+  <div id="stats"></div>
+  </main></div>
   <div id="toast"></div>
   <script src="music.js"></script>
   <script>
@@ -333,6 +420,7 @@
       if (String(v) === String(current)) o.selected = true;
       sel.appendChild(o);
     }
+    sel.ariaLabel = labelText;
     sel.onchange = () => onChange(sel.value);
     g.appendChild(sel);
     return g;
@@ -351,6 +439,7 @@
       state.filters.fretMax = Math.min(state.filters.fretMax, state.fretCount);
       saveSettings(); currentMode().start(); render();
     }));
+    if (!['guess', 'find'].includes(state.mode)) return;
     c.appendChild(selectGroup('音池', [['natural', '自然音'], ['all', '十二音']], state.filters.pool, v => {
       state.filters.pool = v; saveSettings(); currentMode().start(); render();
     }));
@@ -379,6 +468,8 @@
     minI.type = 'number'; minI.min = 0; minI.max = state.fretCount; minI.value = state.filters.fretMin;
     const maxI = document.createElement('input');
     maxI.type = 'number'; maxI.min = 0; maxI.max = state.fretCount; maxI.value = state.filters.fretMax;
+    minI.ariaLabel = '起始品位';
+    maxI.ariaLabel = '结束品位';
     minI.onchange = maxI.onchange = () => {
       let a = Math.max(0, Math.min(state.fretCount, Number(minI.value) || 0));
       let b = Math.max(0, Math.min(state.fretCount, Number(maxI.value) || 0));
@@ -402,10 +493,20 @@
       lab.textContent = s + '弦';
       row.appendChild(lab);
       for (let f = 0; f <= state.fretCount; f++) {
-        const cell = document.createElement('div');
+        const cell = document.createElement('button');
         cell.className = 'fb-cell' + (f === 0 ? ' open' : '') + (m.cellClass ? ' ' + (m.cellClass(s, f) || '') : '');
-        cell.textContent = (m.label && m.label(s, f)) || '';
-        cell.onclick = () => { if (m.onCellClick) m.onCellClick(s, f); render(); };
+        const marker = document.createElement('span');
+        marker.textContent = (m.label && m.label(s, f)) || '';
+        cell.appendChild(marker);
+        cell.ariaLabel = s + ' 弦 ' + f + ' 品 ' + marker.textContent;
+        cell.onclick = event => {
+          if (m.onCellClick) m.onCellClick(s, f);
+          render();
+          if (event && event.detail === 0) {
+            const board = document.getElementById('fretboard');
+            board?.children[s - 1]?.children[f + 1]?.focus({ preventScroll: true });
+          }
+        };
         row.appendChild(cell);
       }
       fb.appendChild(row);
@@ -413,7 +514,8 @@
     const nums = document.createElement('div'); nums.className = 'fb-fretnums';
     for (let f = 0; f <= state.fretCount; f++) {
       const sp = document.createElement('span');
-      sp.textContent = f === 0 ? '' : f;
+      sp.textContent = f === 0 ? '空弦' : f;
+      if (f > 0 && [0, 3, 5, 7, 9].includes(f % 12)) sp.className = 'inlay';
       nums.appendChild(sp);
     }
     fb.appendChild(nums);
@@ -422,6 +524,19 @@
   function render() {
     renderNav();
     const m = currentMode();
+    document.getElementById('mode-title').textContent = state.mode === 'reference' ? '指板对照表' : m.name;
+    const action = document.getElementById('practice-action');
+    action.hidden = state.mode !== 'reference' && !(state.mode === 'find' && state.question);
+    if (state.mode === 'reference') {
+      action.textContent = '开始找音 →';
+      action.onclick = () => { state.mode = 'find'; saveSettings(); modes.find.start(); render(); };
+    } else if (state.mode === 'find' && state.question) {
+      action.textContent = '♪ 再听一次';
+      action.onclick = () => {
+        const target = state.question.targets[0];
+        playNote(target.string, target.fret);
+      };
+    }
     document.getElementById('controls').style.display = m.controls === false ? 'none' : '';
     renderControls();
     renderStats();
@@ -429,6 +544,8 @@
     if (m.questionEl) m.questionEl(qEl);
     else qEl.innerHTML = (m.questionHTML && m.questionHTML()) || '';
     const wrap = document.getElementById('board-wrap');
+    const scrollLeft = wrap.dataset.mode === state.mode ? wrap.scrollLeft : 0;
+    wrap.dataset.mode = state.mode;
     if (m.board === false) {
       wrap.innerHTML = '';
       if (m.content) m.content(wrap);
@@ -439,6 +556,7 @@
       wrap.appendChild(fb);
       renderFretboard();
     }
+    wrap.scrollLeft = scrollLeft;
     const ans = document.getElementById('answers');
     ans.innerHTML = '';
     if (m.answerPad) m.answerPad(ans);
@@ -483,6 +601,7 @@
   let audioCtx = null;
   let audioUnlocked = false;
   document.addEventListener('pointerdown', () => { audioUnlocked = true; });
+  document.addEventListener('keydown', () => { audioUnlocked = true; });
   function ensureAudio() {
     if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
     if (audioCtx.state === 'suspended') audioCtx.resume();
@@ -548,13 +667,18 @@
   modes.reference = {
     name: '对照表',
     group: 'quiz',
-    start() { setMessage('', ''); },
+    start() { this.position = null; setMessage('', ''); },
     questionHTML() {
-      return '<span class="hint">点击任意格子听音 · 全指板音名一览</span>';
+      if (!this.position) return '<span class="hint">点弦试听，查看音名和级数</span>';
+      const { string, fret } = this.position;
+      const note = Music.pitchName(string, fret);
+      return `<span class="readout"><small>${string} 弦 · ${fret} 品</small><b>${note}</b><small>${state.key} 大调 · ${Music.degreeLabel(note, state.key)} 级</small></span>`;
     },
     label(s, f) { return cellLabel(s, f); },
-    cellClass() { return ''; },
-    onCellClick(s, f) { playNote(s, f); },
+    cellClass(s, f) {
+      return this.position && this.position.string === s && this.position.fret === f ? 'sounding' : '';
+    },
+    onCellClick(s, f) { this.position = { string: s, fret: f }; playNote(s, f); },
   };
 
   // ---------- 模式: 猜音 ----------
@@ -636,7 +760,7 @@
       if (!q) return emptyFilterHTML();
       const strs = q.targetStrings.map(s => s + '弦').join('、');
       const label = this.questionLabel();
-      return `找出 ${strs} 上的 ${label}<div class="hint">共 ${q.targets.length} 处 · 点齐后展示该音在范围内的全部位置</div>`;
+      return `找出 ${strs} 上的 ${label}<div class="hint">已找到 ${this.found.length} / ${q.targets.length} 处 · 点按对应弦和品位</div>`;
     },
     questionLabel() {
       const q = state.question;

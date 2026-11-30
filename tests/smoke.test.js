@@ -825,4 +825,35 @@ test('scale: 挂 tools 组,音阶/把位按钮,把位窗口过滤高亮', () => 
   modes.scale.scaleId = 'major';
 });
 
+test('对照表点音后显示位置、音名和随调变化的级数', () => {
+  state.mode = 'reference';
+  state.key = 'C';
+  modes.reference.start();
+  modes.reference.onCellClick(2, 5);
+  assert.ok(modes.reference.questionHTML().includes('2 弦 · 5 品'));
+  assert.ok(modes.reference.questionHTML().includes('E'));
+  assert.ok(modes.reference.questionHTML().includes('3 级'));
+  assert.ok(modes.reference.cellClass(2, 5));
+  state.key = 'G';
+  assert.ok(modes.reference.questionHTML().includes('6 级'));
+});
+
+test('从指板进入找音，重听保持题目和已找到的位置', () => {
+  state.mode = 'reference';
+  sandbox.render();
+  byId('practice-action').onclick();
+  assert.strictEqual(state.mode, 'find');
+  const question = state.question;
+  assert.ok(question);
+  const played = [];
+  const original = sandbox.playNote;
+  try {
+    sandbox.playNote = (s, f) => played.push([s, f]);
+    byId('practice-action').onclick();
+    assert.deepStrictEqual(played, [[question.targets[0].string, question.targets[0].fret]]);
+    assert.strictEqual(state.question, question);
+    assert.strictEqual(modes.find.found.length, 0);
+  } finally { sandbox.playNote = original; }
+});
+
 console.log(`\n${passed} smoke tests passed`);

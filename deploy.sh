@@ -3,6 +3,7 @@
 set -e
 cd "$(dirname "$0")"
 BUCKET="cos://guitar-trainer-1462923559"
-"$HOME/.local/bin/coscli" cp index.html "$BUCKET/index.html"
-"$HOME/.local/bin/coscli" cp music.js "$BUCKET/music.js"
+for asset in music.js logo.png favicon.png apple-touch-icon.png index.html; do
+  "$HOME/.local/bin/coscli" cp "$asset" "$BUCKET/$asset"
+done
 echo "已发布: https://guitar-trainer-1462923559.cos-website.ap-shanghai.myqcloud.com/"
